@@ -1,0 +1,60 @@
+# IMC Prosperity Project
+
+This repository contains trading bots and a backtesting framework for the IMC Prosperity challenge. The project uses an organized round-based structure, allowing you to easily manage data, bot scripts, and research analysis (Mathematica/upyter) separately for each round.
+
+## Directory Structure
+
+```text
+imc_challenge/
+├── backtester/               # The core backtester module
+│   ├── backtester.py         # Main execution script
+│   └── datamodel.py          # Data classes (Order, TradingState, etc.)
+│
+├── rounds/                   # Organized folders per round
+│   └── round_0/              # Example round folder
+│       ├── bot.py            # The trading algorithms for this round
+│       ├── data/             # Historical CSV data (prices/trades)
+│       └── research/         # Mathematica (.nb, .wl) and scratchpads
+│
+└── results/                  # Auto-generated backtest results
+    └── 2026-03-21_13-20-33_bot/
+        ├── aggregate_summary.csv # PnL and trade metrics per dataset
+        ├── equity_curve.csv      # Tick-by-tick equity graph data
+        ├── fills.csv             # Execution logs
+        ├── grand_summary.json    # Overall backtest result
+        └── summary.json          # Run context and PnL logs
+```
+
+## How to Set Up a New Round
+
+1. **Create the Round Folder**:
+   Create a new folder under `rounds/`, for example `rounds/round_1/`.
+2. **Add Your Data**:
+   Place the provided `prices_*.csv` and `trades_*.csv` inside `rounds/round_1/data/`.
+3. **Add Your Bot**:
+   Create or move your Python file (e.g., `bot.py`) into the `rounds/round_1/` directory.
+4. **Do Your Research**:
+   Any notebooks or Mathematica files used for analysis should be stored in `rounds/round_1/research/` to keep the workspace clean.
+
+## How to Run the Backtester
+
+You can run the backtester from the root directory (`imc_challenge/`).
+
+### Execute on a Specific Round
+
+Point the `--bot` flag to your bot file and pass the `--round` flag. The backtester will automatically find the CSV data located in that round's `data/` folder.
+
+```bash
+python backtester/backtester.py --bot rounds/round_0/bot.py --round 0
+```
+
+### Viewing Results
+
+When execution finishes, the backtester will tell you where it saved the outputs.
+It auto-generates a timestamped folder inside `results/`, such as `results/2026-03-21_13-58-00_bot/`.
+
+Inside this uniquely numbered folder, you can inspect:
+
+- **`aggregate_summary.csv`**: Gives a high-level view of how much profit was made over different days.
+- **`equity_curve.csv`**: Check the exact position sizes and Mark-to-Market equity at every single timestamp.
+- **`fills.csv`**: A list of all your executed trades.
