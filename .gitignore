@@ -2,6 +2,11 @@
 .spyproject/
 data/results/
 data/logs/
+
 # Ignore Pyre internal state
 .pyre/
 .pyre_configuration.local
+
+# Ignore macOS metadata
+.DS_Store
+**/.DS_Store
