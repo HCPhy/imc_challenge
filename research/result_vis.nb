@@ -1,0 +1,676 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Mathematica 13.1' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       158,          7]
+NotebookDataLength[     30442,        668]
+NotebookOptionsPosition[     27450,        625]
+NotebookOutlinePosition[     27848,        641]
+CellTagsIndexPosition[     27805,        638]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"Get", "[", "\"\<Desktop/imc_challenge/util/IMCUtils.wl\>\"", "]"}],
+   ";"}], "\n", 
+ RowBox[{
+  RowBox[{"FileNameJoin", "[", 
+   RowBox[{"{", 
+    RowBox[{
+    "$HomeDirectory", ",", "\"\<Desktop\>\"", ",", "\"\<imc_challenge\>\"", 
+     ",", "\"\<rounds\>\"", ",", "\"\<round_0\>\"", ",", "\"\<data\>\"", ",", 
+     "\"\<prices_round_0_day_-2.csv\>\""}], "}"}], "]"}], 
+  "\[IndentingNewLine]"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"data", "=", 
+    RowBox[{"LoadRoundData", "[", "\[IndentingNewLine]", 
+     RowBox[{
+      RowBox[{
+      "$HomeDirectory", "<>", 
+       "\"\<Desktop/imc_challenge/rounds/round_0/data/prices_round_0_day_-2.\
+csv\>\""}], ",", 
+      RowBox[{
+      "$HomeDirectory", "<>", 
+       "\"\<Desktop/imc_challenge/rounds/round_0/data/trades_round_0_day_-2.\
+csv\>\""}]}], "]"}]}], ";"}], "\n"}], "\[IndentingNewLine]", 
+ RowBox[{"PlotPrice", "[", 
+  RowBox[{"data", ",", "\"\<EMERALDS\>\""}], "]"}], "\n", 
+ RowBox[{"PlotPrice", "[", 
+  RowBox[{"data", ",", "\"\<TOMATOES\>\""}], "]"}], "\n", 
+ RowBox[{"PlotSpread", "[", 
+  RowBox[{"data", ",", "\"\<EMERALDS\>\""}], "]"}], "\n", 
+ RowBox[{"PlotTrades", "[", 
+  RowBox[{"data", ",", "\"\<TOMATOES\>\""}], "]"}]}], "Input",
+ CellChangeTimes->{{3.983109974653593*^9, 3.983110013701323*^9}, {
+  3.98311010704318*^9, 3.983110108346534*^9}, {3.983110172467132*^9, 
+  3.983110179115458*^9}},
+ CellLabel->"In[27]:=",ExpressionUUID->"7a870bd3-410d-4723-afb7-0fd82c162e19"],
+
+Cell[BoxData["\<\"/Users/hanchenliu/Desktop/imc_challenge/rounds/round_0/data/\
+prices_round_0_day_-2.csv\"\>"], "Output",
+ CellChangeTimes->{{3.983110018096964*^9, 3.983110028620831*^9}, 
+   3.983110114008239*^9, {3.9831101570733757`*^9, 3.983110179799749*^9}},
+ CellLabel->"Out[28]=",ExpressionUUID->"29f48085-b0f6-4bb5-b065-ab0586863ae4"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "ParseSemicolonCSV", "nofile", 
+   "\"File not found: \
+\\!\\(\\*RowBox[{\\\"\\\\\\\"/Users/hanchenliuDesktop/imc_challenge/rounds/\
+round_0/data/prices_round_0_day_-2.csv\\\\\\\"\\\"}]\\).\"", 2, 29, 161, 
+   34101847377364908123, "Local", "IMCUtils`ParseSemicolonCSV"},
+  "MessageTemplate2"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110179822363*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"861a6a15-4c14-4546-80fc-3e615aeabf01"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "ParseSemicolonCSV", "nofile", 
+   "\"File not found: \
+\\!\\(\\*RowBox[{\\\"\\\\\\\"/Users/hanchenliuDesktop/imc_challenge/rounds/\
+round_0/data/trades_round_0_day_-2.csv\\\\\\\"\\\"}]\\).\"", 2, 29, 162, 
+   34101847377364908123, "Local", "IMCUtils`ParseSemicolonCSV"},
+  "MessageTemplate2"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110179849565*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"071eab19-9ba8-4ce0-8c6c-7d20da91a968"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}]\\) is not a valid \
+Association or a list of rules.\"", 2, 30, 163, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.98311017990377*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"6ddef828-88bb-48ee-9508-c029c5b7026a"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"timestamp\\\\\\\"\\\", \\\"]\\\"}], \\\",\\\", RowBox[{RowBox[{\\\
+\"$Failed\\\", \\\"[\\\", \\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \
+\\\"]\\\"}], \\\"[\\\", \\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \
+\\\"}\\\"}]\\) is not a valid Association or a list of rules.\"", 2, 30, 164, 
+   34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101799613667`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"a6e88adc-fffd-420e-8122-3cbe14ce104f"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"True\\\"}]\\) is not a valid \
+Association or a list of rules.\"", 2, 30, 165, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.98311018001685*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"0fb11337-851d-4cf7-a643-348e00d6281c"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "General", "stop", 
+   "\"Further output of \\!\\(\\*StyleBox[RowBox[{\\\"Lookup\\\", \\\"::\\\", \
+\\\"invrl\\\"}], \\\"MessageName\\\"]\\) will be suppressed during this \
+calculation.\"", 2, 30, 166, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101800666323`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"50edc803-0cfd-4a7e-b387-8d28fa518d20"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "ListPlot", "lpn", 
+   "\"\\!\\(\\*RowBox[{\\\"Lookup\\\", \\\"[\\\", \
+RowBox[{RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \
+\\\")\\\"}], \\\"[\\\", RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"]\\\"}], \\\",\\\", \
+RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \
+\\\")\\\"}], \\\"[\\\", \\\"\\\\\\\"EMERALDS\\\\\\\"\\\", \\\"]\\\"}], \
+\\\",\\\", RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \
+\\\")\\\"}], \\\"[\\\", RowBox[{\\\"{\\\", \\\"}\\\"}], \\\"]\\\"}]}], \
+\\\"]\\\"}]\\) is not a list of numbers or pairs of numbers.\"", 2, 30, 167, 
+   34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180124763*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"39313c87-4cbe-4f77-8f34-cbb90c5fa5f0"],
+
+Cell[BoxData[
+ RowBox[{"ListPlot", "[", 
+  RowBox[{
+   RowBox[{"Lookup", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"mid_price\"\>", "]"}]}], "}"}], "&"}], 
+       ")"}], "[", 
+      RowBox[{"$Failed", "[", "\<\"PriceByProduct\"\>", "]"}], "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"mid_price\"\>", "]"}]}], "}"}], "&"}], 
+       ")"}], "[", "\<\"EMERALDS\"\>", "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"mid_price\"\>", "]"}]}], "}"}], "&"}], 
+       ")"}], "[", 
+      RowBox[{"{", "}"}], "]"}]}], "]"}], ",", 
+   RowBox[{"Frame", "\[Rule]", "True"}], ",", 
+   RowBox[{"FrameLabel", "\[Rule]", 
+    RowBox[{"{", 
+     RowBox[{"\<\"timestamp\"\>", ",", "\<\"mid_price\"\>"}], "}"}]}], ",", 
+   RowBox[{"PlotLabel", "\[Rule]", "\<\"EMERALDS mid price\"\>"}], ",", 
+   RowBox[{"ImageSize", "\[Rule]", "Large"}]}], "]"}]], "Output",
+ CellChangeTimes->{{3.983110018096964*^9, 3.983110028620831*^9}, 
+   3.983110114008239*^9, {3.9831101570733757`*^9, 3.9831101801846743`*^9}},
+ CellLabel->"Out[30]=",ExpressionUUID->"bf2c837c-49d0-4af1-b326-330fdc68136a"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}]\\) is not a valid \
+Association or a list of rules.\"", 2, 31, 168, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180203166*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"fff3dea1-8c9d-47e8-9467-140f024098a3"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"timestamp\\\\\\\"\\\", \\\"]\\\"}], \\\",\\\", RowBox[{RowBox[{\\\
+\"$Failed\\\", \\\"[\\\", \\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \
+\\\"]\\\"}], \\\"[\\\", \\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \
+\\\"}\\\"}]\\) is not a valid Association or a list of rules.\"", 2, 31, 169, 
+   34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180231677*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"95bca4b3-3f4b-4218-949a-1fe488d33049"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"True\\\"}]\\) is not a valid \
+Association or a list of rules.\"", 2, 31, 170, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180292675*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"640aba9b-dac1-409e-86c1-df6cb52a71a5"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "General", "stop", 
+   "\"Further output of \\!\\(\\*StyleBox[RowBox[{\\\"Lookup\\\", \\\"::\\\", \
+\\\"invrl\\\"}], \\\"MessageName\\\"]\\) will be suppressed during this \
+calculation.\"", 2, 31, 171, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180346121*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"92276c8c-8d39-42ce-bca4-69ec25de0542"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "ListPlot", "lpn", 
+   "\"\\!\\(\\*RowBox[{\\\"Lookup\\\", \\\"[\\\", \
+RowBox[{RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \
+\\\")\\\"}], \\\"[\\\", RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"]\\\"}], \\\",\\\", \
+RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \
+\\\")\\\"}], \\\"[\\\", \\\"\\\\\\\"TOMATOES\\\\\\\"\\\", \\\"]\\\"}], \
+\\\",\\\", RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"mid_price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \
+\\\")\\\"}], \\\"[\\\", RowBox[{\\\"{\\\", \\\"}\\\"}], \\\"]\\\"}]}], \
+\\\"]\\\"}]\\) is not a list of numbers or pairs of numbers.\"", 2, 31, 172, 
+   34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101804000797`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"07b3356b-e70f-49b4-a0f3-18e780eeb8e3"],
+
+Cell[BoxData[
+ RowBox[{"ListPlot", "[", 
+  RowBox[{
+   RowBox[{"Lookup", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"mid_price\"\>", "]"}]}], "}"}], "&"}], 
+       ")"}], "[", 
+      RowBox[{"$Failed", "[", "\<\"PriceByProduct\"\>", "]"}], "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"mid_price\"\>", "]"}]}], "}"}], "&"}], 
+       ")"}], "[", "\<\"TOMATOES\"\>", "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"mid_price\"\>", "]"}]}], "}"}], "&"}], 
+       ")"}], "[", 
+      RowBox[{"{", "}"}], "]"}]}], "]"}], ",", 
+   RowBox[{"Frame", "\[Rule]", "True"}], ",", 
+   RowBox[{"FrameLabel", "\[Rule]", 
+    RowBox[{"{", 
+     RowBox[{"\<\"timestamp\"\>", ",", "\<\"mid_price\"\>"}], "}"}]}], ",", 
+   RowBox[{"PlotLabel", "\[Rule]", "\<\"TOMATOES mid price\"\>"}], ",", 
+   RowBox[{"ImageSize", "\[Rule]", "Large"}]}], "]"}]], "Output",
+ CellChangeTimes->{{3.983110018096964*^9, 3.983110028620831*^9}, 
+   3.983110114008239*^9, {3.9831101570733757`*^9, 3.983110180457458*^9}},
+ CellLabel->"Out[31]=",ExpressionUUID->"b33e0227-ebf2-46c9-a7ef-272c28a91a64"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}]\\) is not a valid \
+Association or a list of rules.\"", 2, 32, 173, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180473205*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"910b27cf-4a3e-48c2-af8d-8d48829c9ccc"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"timestamp\\\\\\\"\\\", \\\"]\\\"}], \\\",\\\", \
+RowBox[{RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"ask_price_1\\\\\\\"\\\", \\\"]\\\"}], \\\"-\\\", RowBox[{RowBox[{\
+\\\"$Failed\\\", \\\"[\\\", \\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \
+\\\"]\\\"}], \\\"[\\\", \\\"\\\\\\\"bid_price_1\\\\\\\"\\\", \\\"]\\\"}]}]}], \
+\\\"}\\\"}]\\) is not a valid Association or a list of rules.\"", 2, 32, 174, 
+   34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101805359783`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"10dc6035-ca68-4c42-8aaa-bef49a23ed20"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"timestamp\\\\\\\"\\\", \\\"]\\\"}], \\\",\\\", \
+RowBox[{RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"ask_price_1\\\\\\\"\\\", \\\"]\\\"}], \\\"-\\\", \
+RowBox[{\\\"1.`\\\", \\\" \\\", RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"bid_price_1\\\\\\\"\\\", \\\"]\\\"}]}]}]}], \\\"}\\\"}]\\) is not \
+a valid Association or a list of rules.\"", 2, 32, 175, 34101847377364908123, 
+   "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180567234*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"495f900e-1e23-4750-9155-1b6ff7274314"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "General", "stop", 
+   "\"Further output of \\!\\(\\*StyleBox[RowBox[{\\\"Lookup\\\", \\\"::\\\", \
+\\\"invrl\\\"}], \\\"MessageName\\\"]\\) will be suppressed during this \
+calculation.\"", 2, 32, 176, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101806413927`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"49f56a3a-5e8f-4d6c-b88e-66ad1a3bd70b"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "ListPlot", "lpn", 
+   "\"\\!\\(\\*RowBox[{\\\"Lookup\\\", \\\"[\\\", \
+RowBox[{RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"ask_price_1\\\\\\\"\\\", \\\"]\\\"}], \\\"-\\\", \
+RowBox[{\\\"1.`\\\", \\\" \\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"bid_price_1\\\\\\\"\\\", \\\"]\\\"}]}]}]}], \\\"}\\\"}], \
+\\\"&\\\"}], \\\")\\\"}], \\\"[\\\", RowBox[{\\\"$Failed\\\", \\\"[\\\", \\\"\
+\\\\\\\"PriceByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"]\\\"}], \\\",\\\", \
+RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"ask_price_1\\\\\\\"\\\", \\\"]\\\"}], \\\"-\\\", \
+RowBox[{\\\"1.`\\\", \\\" \\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"bid_price_1\\\\\\\"\\\", \\\"]\\\"}]}]}]}], \\\"}\\\"}], \
+\\\"&\\\"}], \\\")\\\"}], \\\"[\\\", \\\"\\\\\\\"EMERALDS\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"ask_price_1\\\\\\\"\\\", \\\"]\\\"}], \\\"-\\\", \
+RowBox[{\\\"1.`\\\", \\\" \\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"bid_price_1\\\\\\\"\\\", \\\"]\\\"}]}]}]}], \\\"}\\\"}], \
+\\\"&\\\"}], \\\")\\\"}], \\\"[\\\", RowBox[{\\\"{\\\", \\\"}\\\"}], \
+\\\"]\\\"}]}], \\\"]\\\"}]\\) is not a list of numbers or pairs of \
+numbers.\"", 2, 32, 177, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180690872*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"ad776984-8dfc-4ef2-ac65-7d992c7f059d"],
+
+Cell[BoxData[
+ RowBox[{"ListPlot", "[", 
+  RowBox[{
+   RowBox[{"Lookup", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{
+           RowBox[{"#1", "[", "\<\"ask_price_1\"\>", "]"}], "-", 
+           RowBox[{"#1", "[", "\<\"bid_price_1\"\>", "]"}]}]}], "}"}], "&"}], 
+       ")"}], "[", 
+      RowBox[{"$Failed", "[", "\<\"PriceByProduct\"\>", "]"}], "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{
+           RowBox[{"#1", "[", "\<\"ask_price_1\"\>", "]"}], "-", 
+           RowBox[{"#1", "[", "\<\"bid_price_1\"\>", "]"}]}]}], "}"}], "&"}], 
+       ")"}], "[", "\<\"EMERALDS\"\>", "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{
+           RowBox[{"#1", "[", "\<\"ask_price_1\"\>", "]"}], "-", 
+           RowBox[{"#1", "[", "\<\"bid_price_1\"\>", "]"}]}]}], "}"}], "&"}], 
+       ")"}], "[", 
+      RowBox[{"{", "}"}], "]"}]}], "]"}], ",", 
+   RowBox[{"Frame", "\[Rule]", "True"}], ",", 
+   RowBox[{"FrameLabel", "\[Rule]", 
+    RowBox[{"{", 
+     RowBox[{"\<\"timestamp\"\>", ",", "\<\"spread\"\>"}], "}"}]}], ",", 
+   RowBox[{"PlotLabel", "\[Rule]", "\<\"EMERALDS spread\"\>"}], ",", 
+   RowBox[{"ImageSize", "\[Rule]", "Large"}]}], "]"}]], "Output",
+ CellChangeTimes->{{3.983110018096964*^9, 3.983110028620831*^9}, 
+   3.983110114008239*^9, {3.9831101570733757`*^9, 3.9831101807505217`*^9}},
+ CellLabel->"Out[32]=",ExpressionUUID->"2ddf2408-cab4-40d1-b42e-b99efad4a791"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"TradeByProduct\\\\\\\"\\\", \\\"]\\\"}]\\) is not a valid \
+Association or a list of rules.\"", 2, 33, 178, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101807672157`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"4ecc8062-5385-4077-b193-11b81de5c765"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"TradeByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"[\\\", \
+\\\"\\\\\\\"timestamp\\\\\\\"\\\", \\\"]\\\"}], \\\",\\\", RowBox[{RowBox[{\\\
+\"$Failed\\\", \\\"[\\\", \\\"\\\\\\\"TradeByProduct\\\\\\\"\\\", \
+\\\"]\\\"}], \\\"[\\\", \\\"\\\\\\\"price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\
+\"}]\\) is not a valid Association or a list of rules.\"", 2, 33, 179, 
+   34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101808029003`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"013e840c-d63f-47b1-8c77-dae4d5e36ed8"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "Lookup", "invrl", 
+   "\"The argument \\!\\(\\*RowBox[{\\\"True\\\"}]\\) is not a valid \
+Association or a list of rules.\"", 2, 33, 180, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.983110180865501*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"5fa815dc-ed48-4825-8b1f-eb83eaa31c74"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "General", "stop", 
+   "\"Further output of \\!\\(\\*StyleBox[RowBox[{\\\"Lookup\\\", \\\"::\\\", \
+\\\"invrl\\\"}], \\\"MessageName\\\"]\\) will be suppressed during this \
+calculation.\"", 2, 33, 181, 34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.98311018088332*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"42c8e108-a47e-41fb-ba50-89a08391de8e"],
+
+Cell[BoxData[
+ TemplateBox[{
+  "ListPlot", "lpn", 
+   "\"\\!\\(\\*RowBox[{\\\"Lookup\\\", \\\"[\\\", \
+RowBox[{RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \\\")\
+\\\"}], \\\"[\\\", RowBox[{\\\"$Failed\\\", \\\"[\\\", \
+\\\"\\\\\\\"TradeByProduct\\\\\\\"\\\", \\\"]\\\"}], \\\"]\\\"}], \\\",\\\", \
+RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \\\")\
+\\\"}], \\\"[\\\", \\\"\\\\\\\"TOMATOES\\\\\\\"\\\", \\\"]\\\"}], \\\",\\\", \
+RowBox[{RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"{\\\", \
+RowBox[{RowBox[{\\\"#1\\\", \\\"[\\\", \\\"\\\\\\\"timestamp\\\\\\\"\\\", \
+\\\"]\\\"}], \\\",\\\", RowBox[{\\\"#1\\\", \\\"[\\\", \
+\\\"\\\\\\\"price\\\\\\\"\\\", \\\"]\\\"}]}], \\\"}\\\"}], \\\"&\\\"}], \\\")\
+\\\"}], \\\"[\\\", RowBox[{\\\"{\\\", \\\"}\\\"}], \\\"]\\\"}]}], \\\"]\\\"}]\
+\\) is not a list of numbers or pairs of numbers.\"", 2, 33, 182, 
+   34101847377364908123, "Local"},
+  "MessageTemplate"]], "Message", "MSG",
+ CellChangeTimes->{{3.983110018014789*^9, 3.983110027682016*^9}, 
+   3.9831101140300694`*^9, {3.9831101571008987`*^9, 3.9831101809012814`*^9}},
+ CellLabel->
+  "During evaluation of \
+In[27]:=",ExpressionUUID->"abf65dda-705d-4a05-b497-f0283183933b"],
+
+Cell[BoxData[
+ RowBox[{"ListPlot", "[", 
+  RowBox[{
+   RowBox[{"Lookup", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"price\"\>", "]"}]}], "}"}], "&"}], ")"}], 
+      "[", 
+      RowBox[{"$Failed", "[", "\<\"TradeByProduct\"\>", "]"}], "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"price\"\>", "]"}]}], "}"}], "&"}], ")"}], 
+      "[", "\<\"TOMATOES\"\>", "]"}], ",", 
+     RowBox[{
+      RowBox[{"(", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"#1", "[", "\<\"timestamp\"\>", "]"}], ",", 
+          RowBox[{"#1", "[", "\<\"price\"\>", "]"}]}], "}"}], "&"}], ")"}], 
+      "[", 
+      RowBox[{"{", "}"}], "]"}]}], "]"}], ",", 
+   RowBox[{"Frame", "\[Rule]", "True"}], ",", 
+   RowBox[{"FrameLabel", "\[Rule]", 
+    RowBox[{"{", 
+     RowBox[{"\<\"timestamp\"\>", ",", "\<\"trade price\"\>"}], "}"}]}], ",", 
+   
+   RowBox[{"PlotLabel", "\[Rule]", "\<\"TOMATOES trades\"\>"}], ",", 
+   RowBox[{"ImageSize", "\[Rule]", "Large"}]}], "]"}]], "Output",
+ CellChangeTimes->{{3.983110018096964*^9, 3.983110028620831*^9}, 
+   3.983110114008239*^9, {3.9831101570733757`*^9, 3.983110180920192*^9}},
+ CellLabel->"Out[33]=",ExpressionUUID->"227053d3-0914-405b-85ff-3100d05d563f"]
+}, Open  ]]
+},
+WindowSize->{808, 766},
+WindowMargins->{{Automatic, 220}, {50, Automatic}},
+FrontEndVersion->"13.1 for Mac OS X ARM (64-bit) (June 16, 2022)",
+StyleDefinitions->"CMU Article.nb",
+ExpressionUUID->"11b5393d-82d2-47ba-89eb-478f51735093"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[580, 22, 1500, 36, 241, "Input",ExpressionUUID->"7a870bd3-410d-4723-afb7-0fd82c162e19"],
+Cell[2083, 60, 341, 4, 31, "Output",ExpressionUUID->"29f48085-b0f6-4bb5-b065-ab0586863ae4"],
+Cell[2427, 66, 591, 12, 46, "Message",ExpressionUUID->"861a6a15-4c14-4546-80fc-3e615aeabf01"],
+Cell[3021, 80, 591, 12, 46, "Message",ExpressionUUID->"071eab19-9ba8-4ce0-8c6c-7d20da91a968"],
+Cell[3615, 94, 555, 11, 28, "Message",ExpressionUUID->"6ddef828-88bb-48ee-9508-c029c5b7026a"],
+Cell[4173, 107, 846, 16, 46, "Message",ExpressionUUID->"a6e88adc-fffd-420e-8122-3cbe14ce104f"],
+Cell[5022, 125, 488, 10, 28, "Message",ExpressionUUID->"0fb11337-851d-4cf7-a643-348e00d6281c"],
+Cell[5513, 137, 555, 11, 28, "Message",ExpressionUUID->"50edc803-0cfd-4a7e-b387-8d28fa518d20"],
+Cell[6071, 150, 1610, 27, 46, "Message",ExpressionUUID->"39313c87-4cbe-4f77-8f34-cbb90c5fa5f0"],
+Cell[7684, 179, 1527, 39, 89, "Output",ExpressionUUID->"bf2c837c-49d0-4af1-b326-330fdc68136a"],
+Cell[9214, 220, 556, 11, 28, "Message",ExpressionUUID->"fff3dea1-8c9d-47e8-9467-140f024098a3"],
+Cell[9773, 233, 844, 16, 46, "Message",ExpressionUUID->"95bca4b3-3f4b-4218-949a-1fe488d33049"],
+Cell[10620, 251, 489, 10, 28, "Message",ExpressionUUID->"640aba9b-dac1-409e-86c1-df6cb52a71a5"],
+Cell[11112, 263, 553, 11, 28, "Message",ExpressionUUID->"92276c8c-8d39-42ce-bca4-69ec25de0542"],
+Cell[11668, 276, 1612, 27, 46, "Message",ExpressionUUID->"07b3356b-e70f-49b4-a0f3-18e780eeb8e3"],
+Cell[13283, 305, 1525, 39, 89, "Output",ExpressionUUID->"b33e0227-ebf2-46c9-a7ef-272c28a91a64"],
+Cell[14811, 346, 556, 11, 28, "Message",ExpressionUUID->"910b27cf-4a3e-48c2-af8d-8d48829c9ccc"],
+Cell[15370, 359, 1033, 19, 46, "Message",ExpressionUUID->"10dc6035-ca68-4c42-8aaa-bef49a23ed20"],
+Cell[16406, 380, 1067, 20, 46, "Message",ExpressionUUID->"495f900e-1e23-4750-9155-1b6ff7274314"],
+Cell[17476, 402, 555, 11, 28, "Message",ExpressionUUID->"49f56a3a-5e8f-4d6c-b88e-66ad1a3bd70b"],
+Cell[18034, 415, 2034, 33, 63, "Message",ExpressionUUID->"ad776984-8dfc-4ef2-ac65-7d992c7f059d"],
+Cell[20071, 450, 1791, 45, 89, "Output",ExpressionUUID->"2ddf2408-cab4-40d1-b42e-b99efad4a791"],
+Cell[21865, 497, 558, 11, 28, "Message",ExpressionUUID->"4ecc8062-5385-4077-b193-11b81de5c765"],
+Cell[22426, 510, 842, 16, 46, "Message",ExpressionUUID->"013e840c-d63f-47b1-8c77-dae4d5e36ed8"],
+Cell[23271, 528, 489, 10, 28, "Message",ExpressionUUID->"5fa815dc-ed48-4825-8b1f-eb83eaa31c74"],
+Cell[23763, 540, 552, 11, 28, "Message",ExpressionUUID->"42c8e108-a47e-41fb-ba50-89a08391de8e"],
+Cell[24318, 553, 1600, 27, 46, "Message",ExpressionUUID->"abf65dda-705d-4a05-b497-f0283183933b"],
+Cell[25921, 582, 1513, 40, 70, "Output",ExpressionUUID->"227053d3-0914-405b-85ff-3100d05d563f"]
+}, Open  ]]
+}
+]
+*)
+

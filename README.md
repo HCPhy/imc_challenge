@@ -10,31 +10,34 @@ imc_challenge/
 │   ├── backtester.py         # Main execution script
 │   └── datamodel.py          # Data classes (Order, TradingState, etc.)
 │
-├── rounds/                   # Organized folders per round
-│   └── round_0/              # Example round folder
-│       ├── bot.py            # The trading algorithms for this round
-│       ├── data/             # Historical CSV data (prices/trades)
-│       └── research/         # Mathematica (.nb, .wl) and scratchpads
+├── data/                     # Centralized data, results, and logs
+│   ├── logs/                 # Official online tester logs
+│   ├── results/              # Auto-generated backtest results
+│   │   └── 2026-03-21_13-20-33_bot/
+│   │       ├── aggregate_summary.csv
+│   │       ├── equity_curve.csv
+│   │       ├── fills.csv
+│   │       └── ...
+│   └── rounds/               # Historical trading/pricing data
+│       └── ROUND_0/
+│           ├── prices_round_0_day_-1.csv
+│           └── trades_round_0_day_-1.csv
 │
-└── results/                  # Auto-generated backtest results
-    └── 2026-03-21_13-20-33_bot/
-        ├── aggregate_summary.csv # PnL and trade metrics per dataset
-        ├── equity_curve.csv      # Tick-by-tick equity graph data
-        ├── fills.csv             # Execution logs
-        ├── grand_summary.json    # Overall backtest result
-        └── summary.json          # Run context and PnL logs
+└── rounds/                   # trading bots per round
+    └── round_0/              # Example round folder
+        └── bot.py            # The trading algorithms for this round
 ```
 
 ## How to Set Up a New Round
 
 1. **Create the Round Folder**:
-   Create a new folder under `rounds/`, for example `rounds/round_1/`.
+   Create a new folder under `rounds/`, for example `rounds/round_1/` for your code.
 2. **Add Your Data**:
-   Place the provided `prices_*.csv` and `trades_*.csv` inside `rounds/round_1/data/`.
+   Create a directory `data/rounds/ROUND_1/` and place the provided `prices_*.csv` and `trades_*.csv` there.
 3. **Add Your Bot**:
    Create or move your Python file (e.g., `bot.py`) into the `rounds/round_1/` directory.
 4. **Do Your Research**:
-   Any notebooks or Mathematica files used for analysis should be stored in `rounds/round_1/research/` to keep the workspace clean.
+   Any notebooks or Mathematica files used for analysis should be stored in `rounds/round_1/research/` (or a dedicated root `research/` folder) to keep the workspace clean.
 
 ## How to Run the Backtester
 
@@ -51,7 +54,7 @@ python backtester/backtester.py --bot rounds/round_0/bot.py --round 0
 ### Viewing Results
 
 When execution finishes, the backtester will tell you where it saved the outputs.
-It auto-generates a timestamped folder inside `results/`, such as `results/2026-03-21_13-58-00_bot/`.
+It auto-generates a timestamped folder inside `data/results/`, such as `data/results/2026-03-21_13-58-00_bot/`.
 
 Inside this uniquely numbered folder, you can inspect:
 

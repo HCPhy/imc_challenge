@@ -1,7 +1,7 @@
 # Ignore Spyder project states
 .spyproject/
-results/
-
+data/results/
+data/logs/
 # Ignore Pyre internal state
 .pyre/
 .pyre_configuration.local

@@ -1,3 +1,0 @@
-dataset_name,round,prices_file,trades_file,products,num_timestamps,num_fills,final_total_equity
-ROUND_0_round_0_day_-1,0,rounds/round_0/data/prices_round_0_day_-1.csv,rounds/round_0/data/trades_round_0_day_-1.csv,"EMERALDS,TOMATOES",10000,292,-599.0
-ROUND_0_round_0_day_-2,0,rounds/round_0/data/prices_round_0_day_-2.csv,rounds/round_0/data/trades_round_0_day_-2.csv,"EMERALDS,TOMATOES",10000,302,360.0
