@@ -1,0 +1,31 @@
+{
+  "prices_file": "rounds/round_0/data/prices_round_0_day_-2.csv",
+  "trades_file": "rounds/round_0/data/trades_round_0_day_-2.csv",
+  "num_timestamps": 10000,
+  "products": [
+    "EMERALDS",
+    "TOMATOES"
+  ],
+  "final_positions": {
+    "EMERALDS": -10,
+    "TOMATOES": 20
+  },
+  "final_cash": {
+    "EMERALDS": 100000.0,
+    "TOMATOES": -99770.0
+  },
+  "final_total_equity": 360.0,
+  "num_fills": 302,
+  "position_limits": {
+    "EMERALDS": 20,
+    "TOMATOES": 20
+  },
+  "bot_file": "rounds/round_0/bot.py",
+  "round": 0,
+  "dataset_name": "ROUND_0_round_0_day_-2",
+  "notes": [
+    "Immediate fills only against the visible top-3 book.",
+    "Passive quotes are ignored, so this is conservative for market-making bots.",
+    "PnL is marked to historical mid-price at each timestamp."
+  ]
+}
