@@ -61,3 +61,5 @@ Inside this uniquely numbered folder, you can inspect:
 - **`aggregate_summary.csv`**: Gives a high-level view of how much profit was made over different days.
 - **`equity_curve.csv`**: Check the exact position sizes and Mark-to-Market equity at every single timestamp.
 - **`fills.csv`**: A list of all your executed trades.
+
+TODO: will need a visualization (trading - > time)
