@@ -100,7 +100,7 @@ class Trader:
         spread = features.spread
         imbalance = features.imbalance
         
-        if imbalance != 0:
+        if abs(imbalance) > 0.01:
             pred_ret = self.predict_return_from_imbalance(
                 imbalance=imbalance,
                 k=cfg["k"],
@@ -108,38 +108,11 @@ class Trader:
                 r_p=cfg["r_p"],
                 r_m=cfg["r_m"],
             )
-
-            fair = mid + pred_ret
             
-            if best_ask < reservation - take_threshold:
-                buy_qty = self.clip_buy_size(best_ask_vol, position, limit)
-                if buy_qty > 0:
-                    orders.append(Order(product, best_ask, buy_qty))
-                    position += buy_qty
+            if pred_ret > 0:
+                orders.append()
 
-            # sell if bid is rich relative to reservation
-            if best_bid > reservation + take_threshold:
-                sell_qty = self.clip_sell_size(best_bid_vol, position, limit)
-                if sell_qty > 0:
-                    orders.append(Order(product, best_bid, -sell_qty))
-                    position -= sell_qty
 
-            # 2) Passive quoting:
-            # place a buy quote below reservation and a sell quote above reservation
-            bid_quote = math.floor(reservation - passive_half_spread)
-            ask_quote = math.ceil(reservation + passive_half_spread)
-
-            # avoid crossing our own passive quotes
-            bid_quote = min(bid_quote, best_ask - 1)
-            ask_quote = max(ask_quote, best_bid + 1)
-
-            buy_qty = self.clip_buy_size(quote_size, position, limit)
-            if buy_qty > 0:
-                orders.append(Order(product, bid_quote, buy_qty))
-
-            sell_qty = self.clip_sell_size(quote_size, position, limit)
-            if sell_qty > 0:
-                orders.append(Order(product, ask_quote, -sell_qty))
 
         return orders
 

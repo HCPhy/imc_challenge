@@ -7,8 +7,7 @@ This repository contains trading bots and a backtesting framework for the IMC Pr
 ```text
 imc_challenge/
 ├── backtester/               # The core backtester module
-│   ├── backtester.py         # Main execution script
-│   └── datamodel.py          # Data classes (Order, TradingState, etc.)
+│   └── backtester.py         # Main execution script
 │
 ├── data/                     # Centralized data, results, and logs
 │   ├── logs/                 # Official online tester logs
@@ -26,6 +25,12 @@ imc_challenge/
 └── rounds/                   # trading bots per round
     └── round_0/              # Example round folder
         └── bot.py            # The trading algorithms for this round
+│
+├── schemas/                  # Data models provided by IMC
+│   └── datamodel.py          # Data classes (Order, TradingState, etc.)
+│
+└── research/                 # Notebooks and research analysis
+    └── round0.ipynb          # EDA and return distribution analysis
 ```
 
 ## How to Set Up a New Round
@@ -62,11 +67,15 @@ Inside this uniquely numbered folder, you can inspect:
 - **`equity_curve.csv`**: Check the exact position sizes and Mark-to-Market equity at every single timestamp.
 - **`fills.csv`**: A list of all your executed trades.
 
-TODOs: 
+## Roadmap
 
-- [x] orderbook imbalance vs. ret.
-- [ ] prototype trading bot. 
-- [ ] Add visualization of the bot against historical data.
+### Research & Analysis
+- [x] **Orderbook Imbalance:** Analyze imbalance vs. future returns.
+- [ ] **Inventory Dynamics:** Investigate orderbook inventory vs. resting order volume.
+- [ ] **Pricing Signals:** Explore other signals like trade flow and inter-product correlations.
 
-
-
+### Bot Development & Engineering
+- [x] **Bot Prototype:** Develop initial trading algorithm (`bot.py`).
+- [x] **Backtesting:** Build local testing harness and backtester.
+- [ ] **CI / CD:** Build out local testing harnesses and CI workflows.
+- [ ] **Visualization:** Implement visualizer for bot performance against historical data.
