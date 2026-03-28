@@ -62,4 +62,11 @@ Inside this uniquely numbered folder, you can inspect:
 - **`equity_curve.csv`**: Check the exact position sizes and Mark-to-Market equity at every single timestamp.
 - **`fills.csv`**: A list of all your executed trades.
 
-TODO: will need a visualization (trading - > time)
+TODOs: 
+
+- [x] orderbook imbalance vs. ret.
+- [ ] prototype trading bot. 
+- [ ] Add visualization of the bot against historical data.
+
+
+

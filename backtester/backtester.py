@@ -14,6 +14,7 @@ from typing import Dict, List, Tuple
 
 import pandas as pd
 
+sys.path.append(str(Path(__file__).parent.parent / "schemas"))
 from datamodel import Order, OrderDepth, Trade, TradingState
 
 
