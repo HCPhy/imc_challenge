@@ -8,6 +8,7 @@ import math
 import re
 import sys
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -18,7 +19,6 @@ sys.path.append(str(Path(__file__).parent.parent / "schemas"))
 from datamodel import Order, OrderDepth, Trade, TradingState
 
 
-
 DEFAULT_POSITION_LIMITS = {
     "EMERALDS": 20,
     "TOMATOES": 20,
@@ -27,6 +27,12 @@ DEFAULT_POSITION_LIMITS = {
 
 class BacktestError(RuntimeError):
     pass
+
+
+@dataclass
+class TapeTrade:
+    price: int
+    quantity: int
 
 
 def load_trader_class(bot_path: Path):
@@ -98,10 +104,35 @@ def normalize_run_output(run_output):
     return orders, conversions, trader_data
 
 
+def detect_csv_separator(path: Path) -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        first_line = f.readline()
+    return ";" if first_line.count(";") >= first_line.count(",") else ","
+
+
+def read_market_csv(path: Path) -> pd.DataFrame:
+    return pd.read_csv(path, sep=detect_csv_separator(path))
+
+
+def orders_respect_limit(position_before: int, orders: List[Order], limit: int) -> bool:
+    total_buy = sum(max(0, int(o.quantity)) for o in orders)
+    total_sell = sum(max(0, -int(o.quantity)) for o in orders)
+    return (position_before + total_buy <= limit) and (position_before - total_sell >= -limit)
+
+
+def build_tape_for_symbol(market_trades_for_symbol: List[Trade]) -> List[TapeTrade]:
+    return [
+        TapeTrade(price=int(tr.price), quantity=max(0, int(tr.quantity)))
+        for tr in market_trades_for_symbol
+        if int(tr.quantity) > 0
+    ]
+
+
 def execute_orders_for_symbol(
     symbol: str,
     orders: List[Order],
     book: OrderDepth,
+    market_trades_for_symbol: List[Trade],
     position_before: int,
     position_limit: int,
 ) -> Tuple[int, float, List[dict]]:
@@ -109,28 +140,37 @@ def execute_orders_for_symbol(
     pos = position_before
     cash_delta = 0.0
 
+    if not orders:
+        return pos, cash_delta, fills
+
+    # Conservative product-level precheck:
+    # if all buys filled, or all sells filled, do we breach the limit?
+    if not orders_respect_limit(position_before, orders, position_limit):
+        return pos, cash_delta, fills
+
     asks = sorted([(p, -q) for p, q in book.sell_orders.items()])
     bids = sorted(book.buy_orders.items(), reverse=True)
+    tape = build_tape_for_symbol(market_trades_for_symbol)
 
     for order in orders:
         qty = int(order.quantity)
-        price = int(order.price)
+        order_price = int(order.price)
         if qty == 0:
             continue
 
         if qty > 0:
-            buy_cap = max(0, position_limit - pos)
-            remaining = min(qty, buy_cap)
-            if remaining <= 0:
-                continue
+            remaining = qty
+
+            # 1) Match visible asks first at book prices.
             new_asks = []
             for ask_price, ask_qty in asks:
                 if remaining <= 0:
                     new_asks.append((ask_price, ask_qty))
                     continue
-                if ask_price > price:
+                if ask_price > order_price:
                     new_asks.append((ask_price, ask_qty))
                     continue
+
                 fill_qty = min(remaining, ask_qty)
                 if fill_qty > 0:
                     pos += fill_qty
@@ -140,30 +180,58 @@ def execute_orders_for_symbol(
                         {
                             "symbol": symbol,
                             "side": "BUY",
-                            "submitted_price": price,
+                            "submitted_price": order_price,
                             "fill_price": ask_price,
                             "quantity": fill_qty,
+                            "fill_type": "BOOK",
                         }
                     )
+
                 leftover = ask_qty - fill_qty
                 if leftover > 0:
                     new_asks.append((ask_price, leftover))
             asks = new_asks
 
+            # 2) Match leftover against same-timestamp market trades
+            #    at the submitted order price.
+            if remaining > 0:
+                for tr in tape:
+                    if remaining <= 0:
+                        break
+                    if tr.quantity <= 0:
+                        continue
+                    if tr.price > order_price:
+                        continue
+
+                    fill_qty = min(remaining, tr.quantity)
+                    pos += fill_qty
+                    cash_delta -= order_price * fill_qty
+                    remaining -= fill_qty
+                    tr.quantity -= fill_qty
+                    fills.append(
+                        {
+                            "symbol": symbol,
+                            "side": "BUY",
+                            "submitted_price": order_price,
+                            "fill_price": order_price,
+                            "quantity": fill_qty,
+                            "fill_type": "TRADE",
+                        }
+                    )
+
         else:
-            sell_qty_requested = -qty
-            sell_cap = max(0, position_limit + pos)
-            remaining = min(sell_qty_requested, sell_cap)
-            if remaining <= 0:
-                continue
+            remaining = -qty
+
+            # 1) Match visible bids first at book prices.
             new_bids = []
             for bid_price, bid_qty in bids:
                 if remaining <= 0:
                     new_bids.append((bid_price, bid_qty))
                     continue
-                if bid_price < price:
+                if bid_price < order_price:
                     new_bids.append((bid_price, bid_qty))
                     continue
+
                 fill_qty = min(remaining, bid_qty)
                 if fill_qty > 0:
                     pos -= fill_qty
@@ -173,27 +241,46 @@ def execute_orders_for_symbol(
                         {
                             "symbol": symbol,
                             "side": "SELL",
-                            "submitted_price": price,
+                            "submitted_price": order_price,
                             "fill_price": bid_price,
                             "quantity": fill_qty,
+                            "fill_type": "BOOK",
                         }
                     )
+
                 leftover = bid_qty - fill_qty
                 if leftover > 0:
                     new_bids.append((bid_price, leftover))
             bids = new_bids
 
+            # 2) Match leftover against same-timestamp market trades
+            #    at the submitted order price.
+            if remaining > 0:
+                for tr in tape:
+                    if remaining <= 0:
+                        break
+                    if tr.quantity <= 0:
+                        continue
+                    if tr.price < order_price:
+                        continue
+
+                    fill_qty = min(remaining, tr.quantity)
+                    pos -= fill_qty
+                    cash_delta += order_price * fill_qty
+                    remaining -= fill_qty
+                    tr.quantity -= fill_qty
+                    fills.append(
+                        {
+                            "symbol": symbol,
+                            "side": "SELL",
+                            "submitted_price": order_price,
+                            "fill_price": order_price,
+                            "quantity": fill_qty,
+                            "fill_type": "TRADE",
+                        }
+                    )
+
     return pos, cash_delta, fills
-
-
-def detect_csv_separator(path: Path) -> str:
-    with open(path, "r", encoding="utf-8") as f:
-        first_line = f.readline()
-    return ";" if first_line.count(";") >= first_line.count(",") else ","
-
-
-def read_market_csv(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path, sep=detect_csv_separator(path))
 
 
 def run_backtest_single_dataset(
@@ -213,7 +300,11 @@ def run_backtest_single_dataset(
     positions = {p: 0 for p in products}
     cash = {p: 0.0 for p in products}
     trader_data = ""
-    own_trades_hist = defaultdict(list)
+
+    # What the trader sees at timestamp t.
+    # We expose only fills from the previous tick.
+    own_trades_last_tick = defaultdict(list)
+
     equity_rows = []
     fill_rows = []
 
@@ -227,7 +318,7 @@ def run_backtest_single_dataset(
             seller=None if pd.isna(row.get("seller")) else str(row.get("seller")),
             timestamp=int(row["timestamp"]),
         )
-        mt_by_ts[int(row["timestamp"] )][row["symbol"]].append(trade)
+        mt_by_ts[int(row["timestamp"])][row["symbol"]].append(trade)
 
     for ts in timestamps:
         slice_df = prices[prices["timestamp"] == ts]
@@ -243,7 +334,7 @@ def run_backtest_single_dataset(
             timestamp=int(ts),
             listings={},
             order_depths=order_depths,
-            own_trades={p: list(own_trades_hist[p]) for p in products},
+            own_trades={p: list(own_trades_last_tick[p]) for p in products},
             market_trades={p: list(mt_by_ts[ts].get(p, [])) for p in products},
             position=dict(positions),
             observations={},
@@ -253,32 +344,39 @@ def run_backtest_single_dataset(
         orders_by_symbol, conversions, trader_data = normalize_run_output(run_output)
         _ = conversions
 
+        own_trades_next_tick = defaultdict(list)
         ts_fill_count = 0
+
         for product in products:
             orders = list(orders_by_symbol.get(product, [])) if orders_by_symbol else []
             new_pos, cash_delta, fills = execute_orders_for_symbol(
-                product,
-                orders,
-                order_depths[product],
-                positions[product],
-                limits.get(product, 20),
+                symbol=product,
+                orders=orders,
+                book=order_depths[product],
+                market_trades_for_symbol=mt_by_ts[ts].get(product, []),
+                position_before=positions[product],
+                position_limit=limits.get(product, 20),
             )
             positions[product] = new_pos
             cash[product] += cash_delta
+
             for fill in fills:
                 ts_fill_count += 1
+
+                # quantity stays positive; side is encoded by buyer/seller.
                 trade_obj = Trade(
                     symbol=product,
-                    price=fill["fill_price"],
-                    quantity=fill["quantity"] if fill["side"] == "BUY" else -fill["quantity"],
+                    price=int(fill["fill_price"]),
+                    quantity=int(fill["quantity"]),
                     buyer="SUBMISSION" if fill["side"] == "BUY" else "MARKET",
                     seller="MARKET" if fill["side"] == "BUY" else "SUBMISSION",
                     timestamp=int(ts),
                 )
-                own_trades_hist[product].append(trade_obj)
+                own_trades_next_tick[product].append(trade_obj)
+
                 fill_rows.append(
                     {
-                        "timestamp": ts,
+                        "timestamp": int(ts),
                         **fill,
                         "position_after": positions[product],
                         "cash_after_symbol": cash[product],
@@ -286,7 +384,7 @@ def run_backtest_single_dataset(
                 )
 
         total_equity = 0.0
-        row = {"timestamp": ts, "fills_this_tick": ts_fill_count}
+        row = {"timestamp": int(ts), "fills_this_tick": ts_fill_count}
         for product in products:
             mtm = cash[product] + positions[product] * mid_prices[product]
             row[f"position_{product}"] = positions[product]
@@ -296,6 +394,8 @@ def run_backtest_single_dataset(
             total_equity += mtm
         row["total_equity"] = total_equity
         equity_rows.append(row)
+
+        own_trades_last_tick = own_trades_next_tick
 
     equity_df = pd.DataFrame(equity_rows)
     fills_df = pd.DataFrame(fill_rows)
@@ -334,10 +434,7 @@ def find_round_datasets(data_root: Path, round_numbers: List[int] | None = None)
             continue
 
         data_dir = round_dir / "data"
-        if data_dir.is_dir():
-            target_dir = data_dir
-        else:
-            target_dir = round_dir
+        target_dir = data_dir if data_dir.is_dir() else round_dir
 
         price_files = sorted(target_dir.glob("prices*.csv"), key=parse_day_from_name)
         trade_files = sorted(target_dir.glob("trades*.csv"), key=parse_day_from_name)
@@ -380,9 +477,11 @@ def run_many(datasets, bot_path: Path, output_root: Path, limits: Dict[str, int]
         summary["round"] = round_no
         summary["dataset_name"] = dataset_name
         summary["notes"] = [
-            "Immediate fills only against the visible top-3 book.",
-            "Passive quotes are ignored, so this is conservative for market-making bots.",
-            "PnL is marked to historical mid-price at each timestamp.",
+            "Orders first match same-timestamp visible order depth.",
+            "Remaining quantity can match same-timestamp market trades at the submitted order price.",
+            "own_trades only contains fills from the previous tick.",
+            "PnL is still marked to historical mid-price at each timestamp.",
+            "Conversions and later-round special mechanics are not modeled here.",
         ]
         write_single_run_output(out_dir, summary, equity_df, fills_df)
         aggregate_rows.append(
@@ -436,7 +535,7 @@ def main():
             limits[k.strip()] = int(v.strip())
 
     bot_path = Path(args.bot)
-    
+
     if args.out in ("data/results", "results"):
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         args.out = f"data/results/{timestamp}_{bot_path.stem}"
@@ -455,9 +554,11 @@ def main():
         )
         summary["bot_file"] = str(bot_path)
         summary["notes"] = [
-            "Immediate fills only against the visible top-3 book.",
-            "Passive quotes are ignored, so this is conservative for market-making bots.",
-            "PnL is marked to historical mid-price at each timestamp.",
+            "Orders first match same-timestamp visible order depth.",
+            "Remaining quantity can match same-timestamp market trades at the submitted order price.",
+            "own_trades only contains fills from the previous tick.",
+            "PnL is still marked to historical mid-price at each timestamp.",
+            "Conversions and later-round special mechanics are not modeled here.",
         ]
         write_single_run_output(out_root, summary, equity_df, fills_df)
         print("=== Backtest complete (single dataset) ===")
