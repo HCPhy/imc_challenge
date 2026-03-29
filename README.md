@@ -78,4 +78,4 @@ Inside this uniquely numbered folder, you can inspect:
 - [x] **Bot Prototype:** Develop initial trading algorithm (`bot.py`).
 - [x] **Backtesting:** Build local testing harness and backtester.
 - [ ] **CI / CD:** Build out local testing harnesses and CI workflows.
-- [ ] **Visualization:** Implement visualizer for bot performance against historical data.
+- [x] **Visualization:** Implement visualizer for bot performance against historical data.

@@ -35,8 +35,10 @@ for sum_file in "$OUT_DIR"/*/summary.json; do
     FILLS_FILE="$DIR/fills.csv"
     
     echo "Processing $DIR"
-    python3 backtester/plot_trades.py --prices "$PRICES_FILE" --fills "$FILLS_FILE" --out "$DIR/plots"
+    python3 backtester/plot_trades.py --prices "$PRICES_FILE" --fills "$FILLS_FILE" --out "$DIR/plots" --show
 done
 
 echo "Done!"
 echo "Results and plots are saved in: $OUT_DIR"
+# Also open the plots natively on macOS
+open "$OUT_DIR"/*/plots/*.png 2>/dev/null || true

@@ -52,6 +52,7 @@ def plot_product(
     out_dir: Path,
     show_bid_ask: bool = True,
     annotate_qty: bool = False,
+    show_plot: bool = False,
 ):
     px = prices_df[prices_df["product"] == product].copy()
     fl = fills_df[fills_df["symbol"] == product].copy()
@@ -131,7 +132,8 @@ def plot_product(
     out_path = out_dir / f"{product}_trades_on_price.png"
     fig.tight_layout()
     fig.savefig(out_path, dpi=160)
-    plt.close(fig)
+    if not show_plot:
+        plt.close(fig)
 
     print(f"[saved] {out_path}")
 
@@ -144,6 +146,7 @@ def main():
     parser.add_argument("--product", default="", help="Optional single product to plot")
     parser.add_argument("--no-bid-ask", action="store_true", help="Hide best bid/ask overlay")
     parser.add_argument("--annotate-qty", action="store_true", help="Show fill quantities next to markers")
+    parser.add_argument("--show", action="store_true", help="Display the plots in an interactive window")
     args = parser.parse_args()
 
     prices_df = load_prices(Path(args.prices))
@@ -163,7 +166,11 @@ def main():
             out_dir=out_dir,
             show_bid_ask=not args.no_bid_ask,
             annotate_qty=args.annotate_qty,
+            show_plot=args.show,
         )
+
+    if args.show:
+        plt.show()
 
 
 if __name__ == "__main__":
