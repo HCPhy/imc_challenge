@@ -46,9 +46,22 @@ imc_challenge/
 
 ## How to Run the Backtester
 
-You can run the backtester from the root directory (`imc_challenge/`).
+### The Automated Way (Run and Plot)
 
-### Execute on a Specific Round
+We provide a convenient shell script that automates running the backtester and uses `plot_trades.py` to automatically visualize your trades overlaid on asset prices.
+
+```bash
+./run_and_plot.sh rounds/round_0/bot.py
+```
+
+This script will:
+1. Run the backtester and create a timestamped folder under `data/results/`.
+2. Generate scatter plots of your BUY and SELL trades against the underlying market prices.
+3. Automatically open these plots (on macOS) upon completion.
+
+### Execute Manually
+
+You can also run the backtester sequentially from the root directory (`imc_challenge/`).
 
 Point the `--bot` flag to your bot file and pass the `--round` flag. The backtester will automatically find the CSV data located in that round's `data/` folder.
 

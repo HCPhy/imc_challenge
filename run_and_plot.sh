@@ -2,7 +2,7 @@
 set -e
 
 # Default to round_0 bot if not provided
-BOT_PATH=${1:-rounds/round_0/bot.py}
+BOT_PATH=${1:-rounds/round_0/example.py}
 
 # Check if bot exists
 if [ ! -f "$BOT_PATH" ]; then
