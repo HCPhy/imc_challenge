@@ -80,23 +80,31 @@ Inside this uniquely numbered folder, you can inspect:
 - **`equity_curve.csv`**: Check the exact position sizes and Mark-to-Market equity at every single timestamp.
 - **`fills.csv`**: A list of all your executed trades.
 
-## CI Smoke Pipeline
+## Quick Smoke Runs
 
-The repository now includes a lightweight CI harness at `ci/check_bot_smoke.py` and a GitHub Actions workflow at `.github/workflows/bot-smoke-ci.yml`.
+The repository now includes a lightweight historical smoke runner at `run_first_100_ticks.py` and a matching GitHub Actions workflow at `.github/workflows/bot-smoke-ci.yml`.
 
-Instead of replaying full historical datasets on every push, the CI job builds a tiny synthetic IMC-style environment:
+The idea is simple:
 
-1. It creates a few hand-built `TradingState` snapshots with realistic order books, positions, and prior `traderData`.
-2. It verifies that `rounds/round_0/example.py` produces the exact expected outputs on those synthetic inputs.
-3. It smoke-tests each `rounds/round_X/bot.py` against the same style of dummy states to catch crashes, malformed return values, impossible orders, and position-limit breaches.
+1. Locally, you can click Run Python on `run_first_100_ticks.py`.
+2. It automatically picks the latest `rounds/round_X/bot.py` by default.
+3. It replays only the first 100 timestamps from the first matching dataset for that round and prints the submitted orders tick by tick.
+4. In CI, the workflow runs the same style of check for every `rounds/round_X/bot.py`, across all datasets for that round, but still only for the first 100 timestamps.
 
-Run the same checks locally with:
+Run the local version manually with:
 
 ```bash
-python3 ci/check_bot_smoke.py --report .ci/bot_smoke_report.json
+python3 run_first_100_ticks.py
+python3 run_first_100_ticks.py --bot rounds/round_0/bot.py --all-datasets --report .ci/local_first_100_ticks.json
 ```
 
-The optional JSON report is useful for debugging CI runs and is uploaded as a workflow artifact in GitHub Actions.
+Run the CI-style check locally with:
+
+```bash
+python3 ci/check_first_100_ticks.py --report .ci/first_100_ticks_report.json
+```
+
+These checks are meant to catch crashes, malformed orders, and obvious limit bugs quickly without waiting for a full backtest.
 
 ## Roadmap
 

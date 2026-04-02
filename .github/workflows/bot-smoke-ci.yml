@@ -1,4 +1,4 @@
-name: Bot Smoke CI
+name: First 100 Ticks CI
 
 on:
   pull_request:
@@ -17,13 +17,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run synthetic bot smoke checks
-        run: python ci/check_bot_smoke.py --report .ci/bot_smoke_report.json
+      - name: Run first-100-ticks smoke checks
+        run: python ci/check_first_100_ticks.py --report .ci/first_100_ticks_report.json
 
-      - name: Upload bot smoke report
+      - name: Upload smoke report
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: bot-smoke-report
-          path: .ci/bot_smoke_report.json
+          name: first-100-ticks-report
+          path: .ci/first_100_ticks_report.json
           if-no-files-found: ignore

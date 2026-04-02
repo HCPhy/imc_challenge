@@ -41,7 +41,14 @@ def load_trader_class(bot_path: Path):
         raise BacktestError(f"Could not import bot from {bot_path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules["user_trader_module"] = module
-    spec.loader.exec_module(module)
+    sys.path.insert(0, str(bot_path.parent))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        try:
+            sys.path.remove(str(bot_path.parent))
+        except ValueError:
+            pass
     if not hasattr(module, "Trader"):
         raise BacktestError("Bot script must define a Trader class")
     return module.Trader
