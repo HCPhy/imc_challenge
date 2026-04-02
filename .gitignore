@@ -1,4 +1,5 @@
 # Ignore Spyder project states
+.vscode/
 .spyproject/
 data/results/
 data/logs/

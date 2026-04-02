@@ -87,7 +87,8 @@ class Trader:
         order_depth: OrderDepth,
         position: int,
         limit: int
-    ) -> List[Order]:
+        ) -> List[Order]:
+        
         orders: List[Order] = []
         product = "TOMATOES"
 
@@ -99,6 +100,7 @@ class Trader:
 
         best_bid = features.best_bid
         best_ask = features.best_ask
+        spread = features.spread
         imbalance = features.imbalance
 
         pred_ret = self.predict_return_from_imbalance(
@@ -109,14 +111,18 @@ class Trader:
             r_m=cfg["r_m"],
         )
 
-        threshold = cfg["threshold"]
+        # aggressive taking must beat cost
 
-        if pred_ret > threshold:
+        take_threshold = spread / 4 
+        
+        print(pred_ret, take_threshold)
+
+        if pred_ret > take_threshold:
             buy_qty = self.clip_buy_size(1, position, limit)
             if buy_qty > 0:
                 orders.append(Order(product, best_ask, buy_qty))
 
-        elif pred_ret < -threshold:
+        elif pred_ret < -take_threshold:
             sell_qty = self.clip_sell_size(1, position, limit)
             if sell_qty > 0:
                 orders.append(Order(product, best_bid, -sell_qty))

@@ -84,6 +84,7 @@ Inside this uniquely numbered folder, you can inspect:
 
 ### Research & Analysis
 - [x] **Orderbook Imbalance:** Analyze imbalance vs. future returns.
+- [ ] **Price Dynamics with Bid/Ask Gap.
 - [ ] **Inventory Dynamics:** Investigate orderbook inventory vs. resting order volume.
 - [ ] **Pricing Signals:** Explore other signals like trade flow and inter-product correlations.
 
