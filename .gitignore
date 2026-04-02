@@ -8,6 +8,13 @@ data/logs/
 .pyre/
 .pyre_configuration.local
 
+# Ignore Python bytecode
+**/__pycache__/
+*.pyc
+
 # Ignore macOS metadata
 .DS_Store
 **/.DS_Store
+
+# Ignore local CI artifacts
+.ci/*.json

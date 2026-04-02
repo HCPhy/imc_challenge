@@ -80,11 +80,29 @@ Inside this uniquely numbered folder, you can inspect:
 - **`equity_curve.csv`**: Check the exact position sizes and Mark-to-Market equity at every single timestamp.
 - **`fills.csv`**: A list of all your executed trades.
 
+## CI Smoke Pipeline
+
+The repository now includes a lightweight CI harness at `ci/check_bot_smoke.py` and a GitHub Actions workflow at `.github/workflows/bot-smoke-ci.yml`.
+
+Instead of replaying full historical datasets on every push, the CI job builds a tiny synthetic IMC-style environment:
+
+1. It creates a few hand-built `TradingState` snapshots with realistic order books, positions, and prior `traderData`.
+2. It verifies that `rounds/round_0/example.py` produces the exact expected outputs on those synthetic inputs.
+3. It smoke-tests each `rounds/round_X/bot.py` against the same style of dummy states to catch crashes, malformed return values, impossible orders, and position-limit breaches.
+
+Run the same checks locally with:
+
+```bash
+python3 ci/check_bot_smoke.py --report .ci/bot_smoke_report.json
+```
+
+The optional JSON report is useful for debugging CI runs and is uploaded as a workflow artifact in GitHub Actions.
+
 ## Roadmap
 
 ### Research & Analysis
 - [x] **Orderbook Imbalance:** Analyze imbalance vs. future returns.
-- [ ] **Price Dynamics with Bid/Ask Gap.
+- [ ] **Price Dynamics with Bid/Ask Gap**.
 - [ ] **Inventory Dynamics:** Investigate orderbook inventory vs. resting order volume.
 - [ ] **Pricing Signals:** Explore other signals like trade flow and inter-product correlations.
 
