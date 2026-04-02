@@ -17,6 +17,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
       - name: Run first-100-ticks smoke checks
         run: python ci/check_first_100_ticks.py --report .ci/first_100_ticks_report.json
 

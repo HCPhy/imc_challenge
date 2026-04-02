@@ -13,7 +13,7 @@ def main() -> int:
         description="Run a quick historical smoke backtest on the first N timestamps and print submitted orders."
     )
     parser.add_argument("--bot", default="", help="Optional path to rounds/round_X/bot.py")
-    parser.add_argument("--max-timestamps", type=int, default=100, help="How many timestamps to replay")
+    parser.add_argument("--max-timestamps", type=int, default=500, help="How many timestamps to replay")
     parser.add_argument(
         "--all-datasets",
         action="store_true",

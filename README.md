@@ -94,6 +94,7 @@ The idea is simple:
 Run the local version manually with:
 
 ```bash
+python3 -m pip install -r requirements.txt
 python3 run_first_100_ticks.py
 python3 run_first_100_ticks.py --bot rounds/round_0/bot.py --all-datasets --report .ci/local_first_100_ticks.json
 ```
@@ -101,6 +102,7 @@ python3 run_first_100_ticks.py --bot rounds/round_0/bot.py --all-datasets --repo
 Run the CI-style check locally with:
 
 ```bash
+python3 -m pip install -r requirements.txt
 python3 ci/check_first_100_ticks.py --report .ci/first_100_ticks_report.json
 ```
 
