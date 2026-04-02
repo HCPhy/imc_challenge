@@ -109,5 +109,5 @@ The optional JSON report is useful for debugging CI runs and is uploaded as a wo
 ### Bot Development & Engineering
 - [x] **Bot Prototype:** Develop initial trading algorithm (`bot.py`).
 - [x] **Backtesting:** Build local testing harness and backtester.
-- [ ] **CI / CD:** Build out local testing harnesses and CI workflows.
+- [x] **CI / CD:** Build out local testing harnesses and CI workflows.
 - [x] **Visualization:** Implement visualizer for bot performance against historical data.
