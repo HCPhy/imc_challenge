@@ -139,6 +139,6 @@ class Trader:
                 orders = self.trade_tomatoes(order_depth, position, limit)
                 result[product] = orders
 
-        conversions = 0
+        conversions = 1
         traderData = ""
         return result, conversions, traderData
