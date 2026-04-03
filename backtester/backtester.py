@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import math
 import re
@@ -15,10 +14,14 @@ from typing import Dict, List, Tuple
 
 import pandas as pd
 
-SCHEMAS_ROOT = Path(__file__).parent.parent / "schemas"
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMAS_ROOT = ROOT / "schemas"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 if str(SCHEMAS_ROOT) not in sys.path:
     sys.path.insert(0, str(SCHEMAS_ROOT))
 
+from backtester.bot_loader import BotLoadError, load_trader_class as load_standalone_trader_class
 from datamodel import Order, OrderDepth, Trade, TradingState
 from position_limits import (
     PositionLimitError,
@@ -38,26 +41,11 @@ class TapeTrade:
     quantity: int
 
 
-DEFAULT_POSITION_LIMITS = get_round_position_limits(0)
-
-
 def load_trader_class(bot_path: Path):
-    spec = importlib.util.spec_from_file_location("user_trader_module", bot_path)
-    if spec is None or spec.loader is None:
-        raise BacktestError(f"Could not import bot from {bot_path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["user_trader_module"] = module
-    sys.path.insert(0, str(bot_path.parent))
     try:
-        spec.loader.exec_module(module)
-    finally:
-        try:
-            sys.path.remove(str(bot_path.parent))
-        except ValueError:
-            pass
-    if not hasattr(module, "Trader"):
-        raise BacktestError("Bot script must define a Trader class")
-    return module.Trader
+        return load_standalone_trader_class(bot_path)
+    except BotLoadError as exc:
+        raise BacktestError(str(exc)) from exc
 
 
 def parse_round_number_from_path(path: Path) -> int | None:

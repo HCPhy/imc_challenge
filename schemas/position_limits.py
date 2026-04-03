@@ -79,7 +79,7 @@ def validate_trader_position_limits(trader: Any, expected_limits: Mapping[str, A
 
     if not candidates:
         raise PositionLimitError(
-            "Trader must declare shared position limits via POSITION_LIMITS or params['POSITION_LIMITS']."
+            "Trader must declare bot position limits via POSITION_LIMITS or params['POSITION_LIMITS']."
         )
 
     mismatches = [
@@ -91,7 +91,7 @@ def validate_trader_position_limits(trader: Any, expected_limits: Mapping[str, A
     if mismatches:
         joined = "; ".join(mismatches)
         raise PositionLimitError(
-            "Robot position limits do not match the shared limits. "
+            "Bot-declared position limits do not match the shared schema limits. "
             f"expected={normalized_expected}; found {joined}"
         )
 

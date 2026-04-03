@@ -109,6 +109,8 @@ python3 tests/smoke/check_first_100_ticks.py --report .ci/first_100_ticks_report
 
 These checks are meant to catch crashes, malformed orders, and obvious limit bugs quickly without waiting for a full backtest.
 
+Submission bots should stay standalone. Hard-code `POSITION_LIMITS` inside each `rounds/round_X/bot.py`, and let the smoke checks compare those bot-declared limits against `schemas/position_limits.py`.
+
 ## Roadmap
 
 ### Research & Analysis

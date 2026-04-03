@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import importlib.util
 import io
 import json
 import re
@@ -19,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCHEMAS_ROOT))
 
 from datamodel import OrderDepth, Trade, TradingState  # noqa: E402
+from backtester.bot_loader import BotLoadError, load_trader_class as shared_load_trader_class  # noqa: E402
 from position_limits import (  # noqa: E402
     PositionLimitError,
     get_round_position_limits,
@@ -59,25 +59,10 @@ def repo_relative(path: Path) -> str:
 
 
 def load_trader_class(bot_path: Path):
-    module_name = f"ci_loaded_{bot_path.stem}_{abs(hash(str(bot_path.resolve())))}"
-    spec = importlib.util.spec_from_file_location(module_name, bot_path)
-    if spec is None or spec.loader is None:
-        raise SmokeCheckError(f"Could not import bot from {repo_relative(bot_path)}")
-
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    sys.path.insert(0, str(bot_path.parent))
     try:
-        spec.loader.exec_module(module)
-    finally:
-        try:
-            sys.path.remove(str(bot_path.parent))
-        except ValueError:
-            pass
-
-    if not hasattr(module, "Trader"):
-        raise SmokeCheckError(f"{repo_relative(bot_path)} must define a Trader class")
-    return module.Trader
+        return shared_load_trader_class(bot_path)
+    except BotLoadError as exc:
+        raise SmokeCheckError(str(exc)) from exc
 
 
 def normalize_run_output(run_output):

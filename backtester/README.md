@@ -55,6 +55,8 @@ orders_by_symbol, conversions, trader_data
 
 The `orders` object should be a dictionary keyed by product symbol, where each value is a list of IMC `Order` objects.
 
+Submission bots are treated as standalone files. Hard-code `POSITION_LIMITS` inside the bot itself and avoid importing `position_limits`; the backtester and smoke checks compare the bot-declared limits against `schemas/position_limits.py`.
+
 ## Input Data
 
 The backtester expects two CSV files per dataset:

@@ -1,11 +1,7 @@
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from datamodel import OrderDepth, TradingState, Order
-from position_limits import get_round_position_limits
-
-
-ROUND_POSITION_LIMITS = get_round_position_limits(0)
 
 
 @dataclass
@@ -46,21 +42,23 @@ class OrderBookFeatures:
         )
 
 
-PARAMS = {
-    "POSITION_LIMITS": dict(ROUND_POSITION_LIMITS),
-    "TOMATOES": {
-        "k": 5.0,
-        "d": 0.1,
-        "r_p": 2.5,
-        "r_m": -2.3,
-        "threshold": 0.1,
-    }
-}
-
-
 class Trader:
+    POSITION_LIMITS = {
+        "EMERALDS": 80,
+        "TOMATOES": 80,
+    }
+
     def __init__(self):
-        self.params = PARAMS
+        self.params = {
+            "POSITION_LIMITS": dict(self.POSITION_LIMITS),
+            "TOMATOES": {
+                "k": 5.0,
+                "d": 0.1,
+                "r_p": 2.5,
+                "r_m": -2.3,
+                "threshold": 0.1,
+            },
+        }
 
     def remaining_buy_capacity(self, position: int, limit: int) -> int:
         return max(0, limit - position)

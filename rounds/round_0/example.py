@@ -2,14 +2,13 @@ import json
 from typing import Dict, List, Optional
 
 from datamodel import OrderDepth, TradingState, Order
-from position_limits import get_round_position_limits
-
-
-ROUND_POSITION_LIMITS = get_round_position_limits(0)
 
 
 class Trader:
-    POSITION_LIMITS = dict(ROUND_POSITION_LIMITS)
+    POSITION_LIMITS = {
+        "EMERALDS": 80,
+        "TOMATOES": 80,
+    }
 
     EMERALDS_BASE_FAIR_VALUE = 10000
     EMERALDS_SIGNAL_COEF = 6.0
