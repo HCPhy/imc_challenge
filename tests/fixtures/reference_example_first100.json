@@ -1,0 +1,52 @@
+{
+  "bot_file": "rounds/round_0/example.py",
+  "round": 0,
+  "max_timestamps": 100,
+  "report_hash": "1ca16a003be9818a06b876d29709683b6521052a5a452e35622953301c8df0aa",
+  "datasets": {
+    "ROUND_0_round_0_day_-2": {
+      "ticks_run": 100,
+      "products": [
+        "EMERALDS",
+        "TOMATOES"
+      ],
+      "position_limits": {
+        "EMERALDS": 20,
+        "TOMATOES": 20
+      },
+      "final_positions": {
+        "EMERALDS": 5,
+        "TOMATOES": 15
+      },
+      "final_cash": {
+        "EMERALDS": -49944.0,
+        "TOMATOES": -74762.0
+      },
+      "final_total_equity": 204.0,
+      "num_order_events": 100,
+      "num_fills": 14
+    },
+    "ROUND_0_round_0_day_-1": {
+      "ticks_run": 100,
+      "products": [
+        "EMERALDS",
+        "TOMATOES"
+      ],
+      "position_limits": {
+        "EMERALDS": 20,
+        "TOMATOES": 20
+      },
+      "final_positions": {
+        "EMERALDS": 18,
+        "TOMATOES": 2
+      },
+      "final_cash": {
+        "EMERALDS": -179944.0,
+        "TOMATOES": -9952.0
+      },
+      "final_total_equity": 117.0,
+      "num_order_events": 100,
+      "num_fills": 9
+    }
+  }
+}

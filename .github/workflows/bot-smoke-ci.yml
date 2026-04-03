@@ -23,7 +23,7 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Run first-100-ticks smoke checks
-        run: python ci/check_first_100_ticks.py --report .ci/first_100_ticks_report.json
+        run: python tests/smoke/check_first_100_ticks.py --report .ci/first_100_ticks_report.json
 
       - name: Upload smoke report
         if: always()

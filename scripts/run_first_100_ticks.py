@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from backtester.backtester import BacktestError
-from util.first_ticks_smoke import discover_latest_bot, run_first_ticks_for_bot, write_report
+from backtester.first_ticks import discover_latest_bot, run_first_ticks_for_bot, write_report
 
 
 def main() -> int:

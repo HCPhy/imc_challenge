@@ -9,7 +9,7 @@ The main file is [`backtester.py`](./backtester.py). It does four big jobs:
 3. Replay the market one timestamp at a time by building an IMC-style `TradingState`.
 4. Simulate fills, positions, cash, and mark-to-market equity.
 
-If you want a faster debugging loop, the quick smoke runner at [`../run_first_100_ticks.py`](../run_first_100_ticks.py) reuses the same core logic but stops after the first `N` timestamps.
+If you want a faster debugging loop, the quick smoke runner at [`../scripts/run_first_100_ticks.py`](../scripts/run_first_100_ticks.py) reuses the same core logic but stops after the first `N` timestamps.
 
 ## Mental Model
 
@@ -39,13 +39,15 @@ The bot file must define a `Trader` class. The backtester instantiates it once p
 trader.run(state)
 ```
 
-The return value can be one of these shapes:
+For official IMC compatibility, `Trader.run()` should return exactly:
 
-- `orders`
-- `(orders, conversions)`
 - `(orders, conversions, traderData)`
 
-`backtester.py` normalizes all of them into:
+That is the interface your submission should target.
+
+This repo's local `backtester.py` is currently permissive and can normalize shorter convenience forms for local experiments, but the quick smoke runner and CI checks intentionally fail if the bot does not return the full three-value tuple.
+
+Internally, `backtester.py` normalizes the return value into:
 
 ```python
 orders_by_symbol, conversions, trader_data
@@ -150,7 +152,13 @@ The backtester calls the bot once per timestamp:
 run_output = trader.run(state)
 ```
 
-Then `normalize_run_output()` makes the return shape consistent.
+For official IMC compatibility, the expected return shape is:
+
+```python
+orders_by_symbol, conversions, traderData
+```
+
+The full backtester still normalizes shorter local convenience forms, but the quick smoke runner and CI reject them so compatibility issues are caught early.
 
 ### 6. Match the orders
 
@@ -237,8 +245,8 @@ The main CLI entrypoint is in `main()` inside [`backtester.py`](./backtester.py)
 Common examples:
 
 ```bash
-python3 backtester/backtester.py --bot rounds/round_0/bot.py --round 0
-python3 backtester/backtester.py --bot rounds/round_0/bot.py --prices data/rounds/ROUND_0/prices_round_0_day_-2.csv --trades data/rounds/ROUND_0/trades_round_0_day_-2.csv
+python3 scripts/run_backtest.py --bot rounds/round_0/bot.py --round 0
+python3 scripts/run_backtest.py --bot rounds/round_0/bot.py --prices data/rounds/ROUND_0/prices_round_0_day_-2.csv --trades data/rounds/ROUND_0/trades_round_0_day_-2.csv
 ```
 
 Useful flags:
@@ -264,7 +272,7 @@ Those assumptions are also written into each dataset `summary.json`.
 
 ## Relationship To The First-Ticks Smoke Runner
 
-The quick runner in [`../util/first_ticks_smoke.py`](../util/first_ticks_smoke.py) reuses the core pieces from this file:
+The quick runner in [`./first_ticks.py`](./first_ticks.py) reuses the core pieces from this file:
 
 - `read_market_csv()`
 - `build_order_depth()`

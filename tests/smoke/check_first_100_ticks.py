@@ -2,16 +2,46 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backtester.backtester import BacktestError
-from util.first_ticks_smoke import discover_round_bots, run_first_ticks_for_bot, write_report
+from backtester.first_ticks import (
+    build_reference_fixture,
+    discover_round_bots,
+    run_first_ticks_for_bot,
+    write_report,
+)
+
+
+REFERENCE_BOT = ROOT / "rounds" / "round_0" / "example.py"
+REFERENCE_FIXTURE = ROOT / "tests" / "fixtures" / "reference_example_first100.json"
+
+
+def compare_reference_report(actual_report, expected_fixture):
+    failures = []
+    actual_fixture = build_reference_fixture(actual_report)
+
+    if actual_fixture["bot_file"] != expected_fixture["bot_file"]:
+        failures.append(
+            f"bot_file mismatch: expected {expected_fixture['bot_file']}, got {actual_fixture['bot_file']}"
+        )
+
+    if actual_fixture["report_hash"] != expected_fixture["report_hash"]:
+        failures.append(
+            f"report_hash mismatch: expected {expected_fixture['report_hash']}, got {actual_fixture['report_hash']}"
+        )
+
+    if actual_fixture["datasets"] != expected_fixture["datasets"]:
+        failures.append("dataset summary mismatch against committed example.py reference")
+
+    return failures, actual_fixture
 
 
 def main() -> int:
@@ -26,6 +56,30 @@ def main() -> int:
 
     reports = []
     failures = []
+    reference_report = None
+
+    expected_reference = json.loads(REFERENCE_FIXTURE.read_text(encoding="utf-8"))
+    if args.max_timestamps == int(expected_reference["max_timestamps"]):
+        reference_report = run_first_ticks_for_bot(
+            bot_path=REFERENCE_BOT,
+            max_timestamps=args.max_timestamps,
+            dataset_limit=None,
+            print_orders=False,
+        )
+        reference_failures, reference_fixture = compare_reference_report(reference_report, expected_reference)
+        failures.extend(f"example.py reference: {failure}" for failure in reference_failures)
+        if reference_failures:
+            print(f"[fail] {reference_report['bot_file']}: {'; '.join(reference_failures)}")
+        else:
+            print(
+                f"[pass] {reference_report['bot_file']}: matched committed first-{args.max_timestamps}-ticks reference "
+                f"hash {reference_fixture['report_hash'][:12]}"
+            )
+    else:
+        print(
+            f"[skip] {REFERENCE_BOT.relative_to(ROOT)}: no committed example.py reference for "
+            f"--max-timestamps {args.max_timestamps}"
+        )
 
     for bot_path in bots:
         report = run_first_ticks_for_bot(
@@ -55,6 +109,7 @@ def main() -> int:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "max_timestamps": args.max_timestamps,
         "success": not failures,
+        "reference_report": reference_report,
         "bot_reports": reports,
     }
 

@@ -523,7 +523,7 @@ def run_many(datasets, bot_path: Path, output_root: Path, limits: Dict[str, int]
 def main():
     parser = argparse.ArgumentParser(description="Simple local backtester for IMC-style bots")
     parser.add_argument("--bot", required=True, help="Path to trader bot python file")
-    parser.add_argument("--out", default="data/results", help="Output directory")
+    parser.add_argument("--out", default="outputs/backtests", help="Output directory")
     parser.add_argument("--data-root", default="data/rounds", help="Root folder containing round_* subfolders")
     parser.add_argument("--prices", help="Optional single prices csv path")
     parser.add_argument("--trades", help="Optional single trades csv path")
@@ -543,9 +543,9 @@ def main():
 
     bot_path = Path(args.bot)
 
-    if args.out in ("data/results", "results"):
+    if args.out in ("outputs/backtests", "data/results", "results", "backtests"):
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        args.out = f"data/results/{timestamp}_{bot_path.stem}"
+        args.out = f"outputs/backtests/{timestamp}_{bot_path.stem}"
 
     out_root = Path(args.out)
 

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -e
 
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ROOT_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
+cd "$ROOT_DIR"
+
 # Default to round_0 bot if not provided
 BOT_PATH=${1:-rounds/round_0/example.py}
 
@@ -13,12 +17,12 @@ fi
 # Generate a timestamped output directory
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 BOT_NAME=$(basename "$BOT_PATH" .py)
-OUT_DIR="data/results/${TIMESTAMP}_${BOT_NAME}"
+OUT_DIR="outputs/backtests/${TIMESTAMP}_${BOT_NAME}"
 
 echo "=== Running backtester for bot: $BOT_PATH ==="
 echo "Output directory: $OUT_DIR"
 
-python3 backtester/backtester.py --bot "$BOT_PATH" --out "$OUT_DIR"
+python3 scripts/run_backtest.py --bot "$BOT_PATH" --out "$OUT_DIR"
 
 echo ""
 echo "=== Plotting trades for each dataset ==="

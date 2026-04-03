@@ -3,6 +3,7 @@
 .spyproject/
 data/results/
 data/logs/
+outputs/backtests/
 
 # Ignore Pyre internal state
 .pyre/
@@ -17,4 +18,4 @@ data/logs/
 **/.DS_Store
 
 # Ignore local CI artifacts
-.ci/*.json
+.ci/

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import re
@@ -117,6 +118,64 @@ def capture_output_lines(text: str, tail_size: int = 20) -> tuple[int, List[str]
     return len(lines), lines[-tail_size:]
 
 
+def build_reference_payload(report: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "bot_file": report["bot_file"],
+        "round": report["round"],
+        "max_timestamps": report["max_timestamps"],
+        "datasets": [
+            {
+                "dataset_name": dataset["dataset_name"],
+                "ticks_run": dataset["ticks_run"],
+                "products": dataset["products"],
+                "position_limits": dataset["position_limits"],
+                "final_positions": dataset["final_positions"],
+                "final_cash": dataset["final_cash"],
+                "final_total_equity": dataset["final_total_equity"],
+                "num_order_events": dataset["num_order_events"],
+                "num_fills": dataset["num_fills"],
+                "order_trace": dataset["order_trace"],
+                "failures": dataset["failures"],
+            }
+            for dataset in report["datasets"]
+        ],
+    }
+
+
+def build_reference_fixture(report: Dict[str, Any]) -> Dict[str, Any]:
+    payload = build_reference_payload(report)
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    report_hash = hashlib.sha256(canonical.encode()).hexdigest()
+
+    return {
+        "bot_file": payload["bot_file"],
+        "round": payload["round"],
+        "max_timestamps": payload["max_timestamps"],
+        "report_hash": report_hash,
+        "datasets": {
+            dataset["dataset_name"]: {
+                "ticks_run": dataset["ticks_run"],
+                "products": dataset["products"],
+                "position_limits": dataset["position_limits"],
+                "final_positions": dataset["final_positions"],
+                "final_cash": dataset["final_cash"],
+                "final_total_equity": dataset["final_total_equity"],
+                "num_order_events": dataset["num_order_events"],
+                "num_fills": dataset["num_fills"],
+            }
+            for dataset in payload["datasets"]
+        },
+    }
+
+
+def require_official_run_output_shape(run_output: Any) -> None:
+    if not isinstance(run_output, tuple) or len(run_output) != 3:
+        raise BacktestError(
+            "Official IMC compatibility requires Trader.run to return "
+            "(orders, conversions, traderData)."
+        )
+
+
 def run_first_ticks_for_dataset(
     *,
     bot_path: Path,
@@ -183,6 +242,7 @@ def run_first_ticks_for_dataset(
 
         with contextlib.redirect_stdout(stdout_buffer), contextlib.redirect_stderr(stderr_buffer):
             run_output = trader.run(state)
+        require_official_run_output_shape(run_output)
         orders_by_symbol, conversions, trader_data = normalize_run_output(run_output)
 
         unknown_symbols = sorted(set(orders_by_symbol) - set(products))

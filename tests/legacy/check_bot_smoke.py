@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS_ROOT = ROOT / "schemas"
 
 sys.path.insert(0, str(ROOT))
@@ -24,7 +24,7 @@ from datamodel import OrderDepth, Trade, TradingState  # noqa: E402
 DEFAULT_POSITION_LIMIT = 20
 FALLBACK_PRODUCTS = ["EMERALDS", "TOMATOES"]
 REFERENCE_BOT = ROOT / "rounds" / "round_0" / "example.py"
-REFERENCE_EXPECTED = ROOT / "ci" / "reference_synthetic_outputs.json"
+REFERENCE_EXPECTED = ROOT / "tests" / "fixtures" / "reference_synthetic_outputs.json"
 SMOKE_CASES = ["startup_balanced", "stateful_followup", "sparse_books"]
 REFERENCE_CASES = ["startup_balanced", "stateful_followup"]
 BASE_PRICES = {
