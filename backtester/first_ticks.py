@@ -4,19 +4,20 @@ import contextlib
 import hashlib
 import io
 import json
-import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
 ROOT = Path(__file__).resolve().parents[1]
+SCHEMAS_ROOT = ROOT / "schemas"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+if str(SCHEMAS_ROOT) not in sys.path:
+    sys.path.insert(0, str(SCHEMAS_ROOT))
 
 from backtester.backtester import (  # noqa: E402
-    DEFAULT_POSITION_LIMITS,
     BacktestError,
     build_order_depth,
     execute_orders_for_symbol,
@@ -25,9 +26,16 @@ from backtester.backtester import (  # noqa: E402
     load_trader_class,
     normalize_run_output,
     orders_respect_limit,
+    parse_round_number_from_path,
     read_market_csv,
 )
 from datamodel import Trade, TradingState  # noqa: E402
+from position_limits import (  # noqa: E402
+    PositionLimitError,
+    get_position_limits_for_products,
+    get_round_position_limits,
+    validate_trader_position_limits,
+)
 
 
 def repo_relative(path: Path) -> str:
@@ -35,13 +43,6 @@ def repo_relative(path: Path) -> str:
         return str(path.relative_to(ROOT))
     except ValueError:
         return str(path)
-
-
-def parse_round_number_from_path(path: Path) -> int | None:
-    match = re.search(r"round_(\d+)", path.as_posix(), re.IGNORECASE)
-    if match is None:
-        return None
-    return int(match.group(1))
 
 
 def dataset_name_for(round_no: int, prices_path: Path) -> str:
@@ -79,26 +80,6 @@ def discover_latest_bot() -> Path:
     if not bots:
         raise BacktestError("No rounds/round_X/bot.py files were found.")
     return max(bots, key=lambda path: parse_round_number_from_path(path) or -1)
-
-
-def infer_limits(trader: Any) -> Dict[str, int]:
-    limits: Dict[str, int] = {}
-
-    for candidate in (
-        getattr(trader, "POSITION_LIMITS", None),
-        getattr(getattr(trader, "params", {}), "get", lambda *_: None)("POSITION_LIMITS"),
-    ):
-        if not isinstance(candidate, dict):
-            continue
-        for product, limit in candidate.items():
-            if not isinstance(product, str):
-                continue
-            try:
-                limits[product] = int(limit)
-            except Exception:
-                continue
-
-    return limits or dict(DEFAULT_POSITION_LIMITS)
 
 
 def format_orders_for_print(tick_orders: Dict[str, List[Dict[str, int | str]]]) -> List[str]:
@@ -188,14 +169,17 @@ def run_first_ticks_for_dataset(
 ) -> Dict[str, Any]:
     trader_class = load_trader_class(bot_path)
     trader = trader_class()
-    limits = infer_limits(trader)
 
     prices = read_market_csv(prices_path).sort_values(["timestamp", "product"]).reset_index(drop=True)
     market_trades = read_market_csv(trades_path).sort_values(["timestamp", "symbol"]).reset_index(drop=True)
 
     timestamps = sorted(prices["timestamp"].unique())[:max_timestamps]
     products = sorted(prices["product"].unique())
-    limits = {product: limits.get(product, DEFAULT_POSITION_LIMITS.get(product, 20)) for product in products}
+    try:
+        validate_trader_position_limits(trader, get_round_position_limits(round_no))
+        limits = get_position_limits_for_products(round_no, products)
+    except PositionLimitError as exc:
+        raise BacktestError(str(exc)) from exc
 
     positions = {product: 0 for product in products}
     cash = {product: 0.0 for product in products}

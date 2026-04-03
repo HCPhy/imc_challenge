@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import argparse
-import ast
 import contextlib
 import importlib.util
 import io
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,10 +19,13 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCHEMAS_ROOT))
 
 from datamodel import OrderDepth, Trade, TradingState  # noqa: E402
+from position_limits import (  # noqa: E402
+    PositionLimitError,
+    get_round_position_limits,
+    validate_trader_position_limits,
+)
 
 
-DEFAULT_POSITION_LIMIT = 20
-FALLBACK_PRODUCTS = ["EMERALDS", "TOMATOES"]
 REFERENCE_BOT = ROOT / "rounds" / "round_0" / "example.py"
 REFERENCE_EXPECTED = ROOT / "tests" / "fixtures" / "reference_synthetic_outputs.json"
 SMOKE_CASES = ["startup_balanced", "stateful_followup", "sparse_books"]
@@ -127,70 +130,11 @@ def capture_output_lines(text: str, tail_size: int = 20) -> tuple[int, List[str]
     return len(lines), lines[-tail_size:]
 
 
-def is_product_name(value: str) -> bool:
-    return any(ch.isalpha() for ch in value) and all(ch.isupper() or ch.isdigit() or ch == "_" for ch in value)
-
-
-def extract_products_from_source(bot_path: Path) -> List[str]:
-    try:
-        source = bot_path.read_text(encoding="utf-8")
-        tree = ast.parse(source)
-    except Exception:
-        return []
-
-    products = set()
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Dict):
-            for key, value in zip(node.keys, node.values):
-                if (
-                    isinstance(key, ast.Constant)
-                    and key.value == "POSITION_LIMITS"
-                    and isinstance(value, ast.Dict)
-                ):
-                    for nested_key in value.keys:
-                        if isinstance(nested_key, ast.Constant) and isinstance(nested_key.value, str):
-                            if is_product_name(nested_key.value):
-                                products.add(nested_key.value)
-
-        if isinstance(node, ast.Compare) and len(node.ops) == 1 and len(node.comparators) == 1:
-            left = node.left
-            right = node.comparators[0]
-            if isinstance(node.ops[0], ast.Eq):
-                if isinstance(left, ast.Name) and left.id == "product" and isinstance(right, ast.Constant):
-                    if isinstance(right.value, str) and is_product_name(right.value):
-                        products.add(right.value)
-                if isinstance(right, ast.Name) and right.id == "product" and isinstance(left, ast.Constant):
-                    if isinstance(left.value, str) and is_product_name(left.value):
-                        products.add(left.value)
-
-    return sorted(products)
-
-
-def infer_limits(trader: Any, bot_path: Path) -> Dict[str, int]:
-    limits: Dict[str, int] = {}
-
-    for candidate in (
-        getattr(trader, "POSITION_LIMITS", None),
-        getattr(getattr(trader, "params", {}), "get", lambda *_: None)("POSITION_LIMITS"),
-    ):
-        if not isinstance(candidate, dict):
-            continue
-        for product, limit in candidate.items():
-            if not isinstance(product, str):
-                continue
-            try:
-                limits[product] = int(limit)
-            except Exception:
-                continue
-
-    for product in extract_products_from_source(bot_path):
-        limits.setdefault(product, DEFAULT_POSITION_LIMIT)
-
-    if not limits:
-        limits = {product: DEFAULT_POSITION_LIMIT for product in FALLBACK_PRODUCTS}
-
-    return dict(sorted(limits.items()))
+def parse_round_number_from_path(path: Path) -> int | None:
+    match = re.search(r"round_(\d+)", path.as_posix(), re.IGNORECASE)
+    if match is None:
+        return None
+    return int(match.group(1))
 
 
 def base_price_for(product: str, index: int) -> int:
@@ -223,7 +167,7 @@ def build_state(case_name: str, products: List[str], limits: Dict[str, int], tra
 
     for index, product in enumerate(products):
         base = base_price_for(product, index)
-        limit = max(0, int(limits.get(product, DEFAULT_POSITION_LIMIT)))
+        limit = int(limits[product])
 
         if case_name == "startup_balanced":
             order_depths[product] = make_depth(
@@ -347,7 +291,7 @@ def validate_case_output(
             else:
                 total_sell += -quantity
 
-        limit = int(limits.get(symbol, DEFAULT_POSITION_LIMIT))
+        limit = int(limits[symbol])
         position_before = int(state.position.get(symbol, 0))
         if position_before + total_buy > limit:
             failures.append(
@@ -368,7 +312,14 @@ def run_bot_smoke(bot_path: Path) -> Dict[str, Any]:
     with contextlib.redirect_stdout(stdout_buffer), contextlib.redirect_stderr(stderr_buffer):
         trader_class = load_trader_class(bot_path)
         trader = trader_class()
-        limits = infer_limits(trader, bot_path)
+        round_no = parse_round_number_from_path(bot_path)
+        if round_no is None:
+            raise SmokeCheckError(f"Could not infer round number from {repo_relative(bot_path)}")
+        limits = get_round_position_limits(round_no)
+        try:
+            validate_trader_position_limits(trader, limits)
+        except PositionLimitError as exc:
+            raise SmokeCheckError(str(exc)) from exc
         products = sorted(limits)
         carried_trader_data = ""
         case_results = []

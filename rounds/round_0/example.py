@@ -1,13 +1,15 @@
-from datamodel import OrderDepth, TradingState, Order
-from typing import Dict, List, Optional
 import json
+from typing import Dict, List, Optional
+
+from datamodel import OrderDepth, TradingState, Order
+from position_limits import get_round_position_limits
+
+
+ROUND_POSITION_LIMITS = get_round_position_limits(0)
 
 
 class Trader:
-    POSITION_LIMITS = {
-        "EMERALDS": 20,
-        "TOMATOES": 20,
-    }
+    POSITION_LIMITS = dict(ROUND_POSITION_LIMITS)
 
     EMERALDS_BASE_FAIR_VALUE = 10000
     EMERALDS_SIGNAL_COEF = 6.0
@@ -33,7 +35,7 @@ class Trader:
         for product, order_depth in state.order_depths.items():
             orders: List[Order] = []
             position = state.position.get(product, 0)
-            limit = self.POSITION_LIMITS.get(product, 20)
+            limit = self.POSITION_LIMITS[product]
 
             if product == "EMERALDS":
                 signal = self.get_emeralds_signal(order_depth)

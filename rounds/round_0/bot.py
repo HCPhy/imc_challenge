@@ -1,6 +1,11 @@
-from datamodel import OrderDepth, TradingState, Order
-from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
+
+from datamodel import OrderDepth, TradingState, Order
+from position_limits import get_round_position_limits
+
+
+ROUND_POSITION_LIMITS = get_round_position_limits(0)
 
 
 @dataclass
@@ -42,9 +47,7 @@ class OrderBookFeatures:
 
 
 PARAMS = {
-    "POSITION_LIMITS": {
-        "TOMATOES": 80,
-    },
+    "POSITION_LIMITS": dict(ROUND_POSITION_LIMITS),
     "TOMATOES": {
         "k": 5.0,
         "d": 0.1,
@@ -135,7 +138,7 @@ class Trader:
         for product, order_depth in state.order_depths.items():
             if product == "TOMATOES":
                 position = state.position.get(product, 0)
-                limit = self.params["POSITION_LIMITS"].get(product, 20)
+                limit = self.params["POSITION_LIMITS"][product]
                 orders = self.trade_tomatoes(order_depth, position, limit)
                 result[product] = orders
 

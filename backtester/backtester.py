@@ -15,14 +15,17 @@ from typing import Dict, List, Tuple
 
 import pandas as pd
 
-sys.path.append(str(Path(__file__).parent.parent / "schemas"))
+SCHEMAS_ROOT = Path(__file__).parent.parent / "schemas"
+if str(SCHEMAS_ROOT) not in sys.path:
+    sys.path.insert(0, str(SCHEMAS_ROOT))
+
 from datamodel import Order, OrderDepth, Trade, TradingState
-
-
-DEFAULT_POSITION_LIMITS = {
-    "EMERALDS": 20,
-    "TOMATOES": 20,
-}
+from position_limits import (
+    PositionLimitError,
+    get_position_limits_for_products,
+    get_round_position_limits,
+    validate_trader_position_limits,
+)
 
 
 class BacktestError(RuntimeError):
@@ -33,6 +36,9 @@ class BacktestError(RuntimeError):
 class TapeTrade:
     price: int
     quantity: int
+
+
+DEFAULT_POSITION_LIMITS = get_round_position_limits(0)
 
 
 def load_trader_class(bot_path: Path):
@@ -52,6 +58,31 @@ def load_trader_class(bot_path: Path):
     if not hasattr(module, "Trader"):
         raise BacktestError("Bot script must define a Trader class")
     return module.Trader
+
+
+def parse_round_number_from_path(path: Path) -> int | None:
+    match = re.search(r"round_(\d+)", path.as_posix(), re.IGNORECASE)
+    if match is None:
+        return None
+    return int(match.group(1))
+
+
+def infer_round_number(*paths: Path) -> int | None:
+    for path in paths:
+        round_no = parse_round_number_from_path(path)
+        if round_no is not None:
+            return round_no
+    return None
+
+
+def resolve_shared_limits_for_trader(trader, round_no: int, products: List[str]) -> Dict[str, int]:
+    shared_round_limits = get_round_position_limits(round_no)
+
+    try:
+        validate_trader_position_limits(trader, shared_round_limits)
+        return get_position_limits_for_products(round_no, products)
+    except PositionLimitError as exc:
+        raise BacktestError(str(exc)) from exc
 
 
 def clean_int(v):
@@ -294,7 +325,7 @@ def run_backtest_single_dataset(
     prices_path: Path,
     trades_path: Path,
     TraderClass,
-    limits: Dict[str, int],
+    round_no: int,
 ):
     prices = read_market_csv(prices_path).sort_values(["timestamp", "product"]).reset_index(drop=True)
     market_trades = read_market_csv(trades_path).sort_values(["timestamp", "symbol"]).reset_index(drop=True)
@@ -303,6 +334,7 @@ def run_backtest_single_dataset(
 
     timestamps = sorted(prices["timestamp"].unique())
     products = sorted(prices["product"].unique())
+    limits = resolve_shared_limits_for_trader(trader, round_no, products)
 
     positions = {p: 0 for p in products}
     cash = {p: 0.0 for p in products}
@@ -362,7 +394,7 @@ def run_backtest_single_dataset(
                 book=order_depths[product],
                 market_trades_for_symbol=mt_by_ts[ts].get(product, []),
                 position_before=positions[product],
-                position_limit=limits.get(product, 20),
+                position_limit=limits[product],
             )
             positions[product] = new_pos
             cash[product] += cash_delta
@@ -467,7 +499,7 @@ def write_single_run_output(output_dir: Path, summary: dict, equity_df: pd.DataF
         json.dump(summary, f, indent=2)
 
 
-def run_many(datasets, bot_path: Path, output_root: Path, limits: Dict[str, int]):
+def run_many(datasets, bot_path: Path, output_root: Path):
     TraderClass = load_trader_class(bot_path)
     aggregate_rows = []
 
@@ -478,7 +510,7 @@ def run_many(datasets, bot_path: Path, output_root: Path, limits: Dict[str, int]
             prices_path=prices_path,
             trades_path=trades_path,
             TraderClass=TraderClass,
-            limits=limits,
+            round_no=round_no,
         )
         summary["bot_file"] = str(bot_path)
         summary["round"] = round_no
@@ -531,15 +563,14 @@ def main():
     parser.add_argument(
         "--limits",
         default="",
-        help='Optional position limits like "EMERALDS=20,TOMATOES=20"',
+        help="Deprecated: shared position limits now live in schemas/position_limits.py",
     )
     args = parser.parse_args()
 
-    limits = dict(DEFAULT_POSITION_LIMITS)
     if args.limits.strip():
-        for piece in args.limits.split(","):
-            k, v = piece.split("=")
-            limits[k.strip()] = int(v.strip())
+        raise BacktestError(
+            "Manual --limits overrides are no longer supported. Update schemas/position_limits.py instead."
+        )
 
     bot_path = Path(args.bot)
 
@@ -553,13 +584,22 @@ def main():
         if not (args.prices and args.trades):
             raise BacktestError("If you pass one of --prices/--trades, you must pass both.")
         TraderClass = load_trader_class(bot_path)
+        if args.round and len(args.round) > 1:
+            raise BacktestError("Pass at most one --round when using a single prices/trades dataset.")
+        round_no = args.round[0] if args.round else infer_round_number(Path(args.prices), Path(args.trades), bot_path)
+        if round_no is None:
+            raise BacktestError(
+                "Could not infer the round number for the single-dataset backtest. "
+                "Pass --round or keep files under a round_X/ROUND_X path."
+            )
         summary, equity_df, fills_df = run_backtest_single_dataset(
             prices_path=Path(args.prices),
             trades_path=Path(args.trades),
             TraderClass=TraderClass,
-            limits=limits,
+            round_no=round_no,
         )
         summary["bot_file"] = str(bot_path)
+        summary["round"] = round_no
         summary["notes"] = [
             "Orders first match same-timestamp visible order depth.",
             "Remaining quantity can match same-timestamp market trades at the submitted order price.",
@@ -578,7 +618,7 @@ def main():
         return
 
     datasets = find_round_datasets(Path(args.data_root), args.round)
-    aggregate_df, grand_summary = run_many(datasets, bot_path, out_root, limits)
+    aggregate_df, grand_summary = run_many(datasets, bot_path, out_root)
 
     print("=== Backtest complete (multi dataset) ===")
     print(f"Bot: {bot_path}")
