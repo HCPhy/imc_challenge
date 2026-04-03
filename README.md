@@ -124,3 +124,4 @@ These checks are meant to catch crashes, malformed orders, and obvious limit bug
 - [x] **Backtesting:** Build local testing harness and backtester.
 - [x] **CI / CD:** Build out local testing harnesses and CI workflows.
 - [x] **Visualization:** Implement visualizer for bot performance against historical data.
+- [ ] **improve the backtester so that it mimics the official tester's beheavior (do i really need to do this ????)
