@@ -127,4 +127,5 @@ Submission bots should stay standalone. Hard-code `POSITION_LIMITS` inside each 
 - [x] **CI / CD:** Build out local testing harnesses and CI workflows.
 - [x] **Visualization:** Implement visualizer for bot performance against historical data.
 - [x] **LIMITS** added new check on the bot's position limits, CI and backtester now raise error if the limits do not match
+- [ ] **Log Plot** parse and plot offical log data
 - [ ] **Improve** the backtester so that it mimics the official tester's beheavior (do i really need to do this ????)
