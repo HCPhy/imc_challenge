@@ -49,12 +49,3 @@ class TradingState:
     position: Dict[Product, Position] = field(default_factory=dict)
     observations: Dict = field(default_factory=dict)
 
-
-# backtester
-#   data -> trading state
-
-#   trader class
-#       function run(state) -> orders
-
-
-#    order match (how much order is succ. )
