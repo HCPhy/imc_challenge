@@ -237,6 +237,44 @@ def plot_equity_curve(
     print(f"[saved] {out_path}")
 
 
+def plot_position_curve(
+    equity_df: pd.DataFrame,
+    products: list[str],
+    out_dir: Path,
+    show_plot: bool = False,
+):
+    if equity_df.empty:
+        print("[skip] no equity data for position chart")
+        return
+
+    pos_cols = [f"position_{p}" for p in products if f"position_{p}" in equity_df.columns]
+    if not pos_cols:
+        print("[skip] no position columns in equity_curve.csv")
+        return
+
+    fig, ax = plt.subplots(figsize=(13, 4))
+
+    for col in pos_cols:
+        label = col.replace("position_", "")
+        ax.plot(equity_df["timestamp"], equity_df[col], label=label, linewidth=1.2)
+
+    ax.axhline(0, color="gray", linewidth=0.8, alpha=0.7)
+    ax.set_title("Position over time")
+    ax.set_xlabel("timestamp")
+    ax.set_ylabel("position (units)")
+    ax.legend()
+    ax.grid(True, alpha=0.25)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "position_curve.png"
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=160)
+    if not show_plot:
+        plt.close(fig)
+
+    print(f"[saved] {out_path}")
+
+
 def fills_with_mid(prices_df: pd.DataFrame, fills_df: pd.DataFrame, product: str) -> pd.DataFrame:
     px = prices_df.loc[
         prices_df["product"].eq(product),
@@ -379,6 +417,12 @@ def main():
 
     if equity_df is not None:
         plot_equity_curve(
+            equity_df=equity_df,
+            products=products,
+            out_dir=out_dir,
+            show_plot=args.show,
+        )
+        plot_position_curve(
             equity_df=equity_df,
             products=products,
             out_dir=out_dir,

@@ -94,13 +94,18 @@ def build_order_depth(row: pd.Series) -> OrderDepth:
 
 
 def get_mid_from_row(row: pd.Series) -> float:
-    mid = row.get("mid_price")
-    if pd.notna(mid):
-        return float(mid)
+    # Prefer two-sided BBO mid; fall back to a positive mid_price only when
+    # no BBO is available.  A zero mid_price is a placeholder for an empty
+    # book and must NOT be used for mark-to-market.
     bid = clean_int(row.get("bid_price_1"))
     ask = clean_int(row.get("ask_price_1"))
     if bid is not None and ask is not None:
         return (bid + ask) / 2.0
+
+    mid = row.get("mid_price")
+    if pd.notna(mid) and float(mid) > 0:
+        return float(mid)
+
     if bid is not None:
         return float(bid)
     if ask is not None:
@@ -326,6 +331,7 @@ def run_backtest_single_dataset(
 
     positions = {p: 0 for p in products}
     cash = {p: 0.0 for p in products}
+    last_valid_mid: Dict[str, float] = {}  # forward-fill of last finite, positive mid
     trader_data = ""
 
     # What the trader sees at timestamp t.
@@ -413,10 +419,17 @@ def run_backtest_single_dataset(
         total_equity = 0.0
         row = {"timestamp": int(ts), "fills_this_tick": ts_fill_count}
         for product in products:
-            mtm = cash[product] + positions[product] * mid_prices[product]
+            raw_mid = mid_prices[product]
+            # Forward-fill: keep last finite, positive mid for equity marking.
+            # This prevents zero or NaN mid_price placeholders (empty-book ticks)
+            # from collapsing inventory value to zero and spiking the equity curve.
+            if math.isfinite(raw_mid) and raw_mid > 0:
+                last_valid_mid[product] = raw_mid
+            mark_mid = last_valid_mid.get(product, raw_mid)
+            mtm = cash[product] + positions[product] * mark_mid
             row[f"position_{product}"] = positions[product]
             row[f"cash_{product}"] = cash[product]
-            row[f"mid_{product}"] = mid_prices[product]
+            row[f"mid_{product}"] = mark_mid
             row[f"equity_{product}"] = mtm
             total_equity += mtm
         row["total_equity"] = total_equity
