@@ -24,9 +24,16 @@ ASH (ASH_COATED_OSMIUM):
 PEP (INTARIAN_PEPPER_ROOT):
   Unchanged from v3 — pure buy-and-hold (long 80 from tick 0 → sell at end).
 
-Parameters (all identical to v3 for the MM layer):
-  ASH_HARD_LIMIT = 80, ASH_SOFT_CAP = 70, ASH_ORDER_SIZE = 10,
-  ASH_QUOTE_WIDTH = 7.0, ASH_INV_SKEW = 0.01, ASH_FAIR_EWM_SPAN = 10
+Parameters (tuned by 576-combo sweep on train days −2/−1):
+  ASH_HARD_LIMIT = 80, ASH_SOFT_CAP = 80 (= hard limit, no soft cap),
+  ASH_ORDER_SIZE = 10, ASH_QUOTE_WIDTH = 7.0,
+  ASH_INV_SKEW = 0.01, ASH_FAIR_EWM_SPAN = 10
+
+  Sweep result vs v4 defaults (soft_cap 70→80):
+    day −2 : 16 645 → 16 882  (+237)
+    day −1 : 18 344 → 18 418  (+74)
+    day  0 : 16 602 → 16 791  (+189, holdout)
+    total  : 51 591 → 52 091  (+500 / +1 %)
 """
 
 import json
@@ -45,7 +52,7 @@ class Trader:
     # ── ASH parameters ───────────────────────────────────────────────────────
     ASH_PRODUCT        = "ASH_COATED_OSMIUM"
     ASH_HARD_LIMIT     = 80
-    ASH_SOFT_CAP       = 70
+    ASH_SOFT_CAP       = 80   # tuned by sweep: equals hard limit → no soft cap needed with anomaly layer
     ASH_ORDER_SIZE     = 10
     ASH_QUOTE_WIDTH    = 7.0
     ASH_INV_SKEW       = 0.01

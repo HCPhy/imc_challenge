@@ -1,114 +1,137 @@
-# Round 1 ASH Market Making Algorithm
+# Round 1 ASH Algorithm
 
-## Introduction
+## Overview
 
-This document summarizes the Round 1 strategy for `ASH_COATED_OSMIUM`. The core idea is an inventory-controlled passive market maker: estimate a short-term fair value from the cleaned two-sided mid price, quote on both sides of that fair value, and shift the reservation price away from the current inventory so the bot naturally reduces risk when it becomes too long or too short.
+`ASH_COATED_OSMIUM` (ASH) is traded by a **two-layer** strategy (v4):
 
-The research notebook, `research/round1_ash.ipynb`, suggests that ASH behaves close to an unbiased random walk over the observed Round 1 data. There is no strong directional signal to lean on, but the book and tape repeatedly offer fills around a stable bid/ask gap. That makes passive liquidity provision more attractive than prediction-heavy taking: the strategy tries to earn spread while using inventory controls to avoid turning spread capture into a large directional bet.
+> **Layer 1 — Anomaly fills (aggressive):** each tick, before quoting, check whether
+> the visible book offers a fill better than the current EWM fair value.
+> Buy aggressively at a cheap ask; sell aggressively at a rich bid.
+>
+> **Layer 2 — Passive MM:** quote on both sides of a skewed reservation price
+> to capture spread and rebalance any inventory built by Layer 1.
 
-## Strategy Summary
+ASH behaves close to an unbiased random walk — no directional signal worth leaning on.
+The edge comes from (a) capturing the small but consistent pricing errors visible in
+the order book, and (b) earning spread via passive quoting while keeping inventory flat.
 
-The bot only trades `ASH_COATED_OSMIUM`. `INTARIAN_PEPPER_ROOT` is included in the declared position limits for compatibility with the round data, but the current strategy leaves it flat.
+---
 
-At each timestamp, the bot:
+## 1. Fair Value
 
-1. Reads the visible ASH order book.
-2. Updates fair value only when both best bid and best ask exist.
-3. Computes a reservation price:
+The bot maintains an EWM estimate of fair value using the clean two-sided mid:
 
-```text
-reservation = fair - inventory_skew * position
+```
+two_sided_mid  = (best_bid + best_ask) / 2   [only when both sides exist]
+fair_t         = α × two_sided_mid_t + (1 − α) × fair_{t−1}
+α              = 2 / (fair_ewm_span + 1)      [span = 10  →  α ≈ 0.182]
 ```
 
-4. Places a passive bid below the reservation price and a passive ask above it.
-5. Clips order sizes using a soft inventory cap, while preserving the hard exchange limit.
+One-sided or empty books do not update the EWM — the previous value is carried forward.
 
-The tuned parameter set currently used by `rounds/round_1/ash_bot.py` is:
+---
 
-```text
-hard_limit      = 80
-soft_cap        = 70
-order_size      = 10
-quote_width     = 7.0
-inventory_skew  = 0.01
-fair_ewm_span   = 10
+## 2. Layer 1 — Anomaly Fills
+
+Before placing any passive quotes the bot inspects the top-of-book:
+
+| Condition | Action |
+|---|---|
+| `best_ask < fair` | Aggressive BUY at `best_ask` |
+| `best_bid > fair` | Aggressive SELL at `best_bid` |
+
+Fill size is capped at `min(anomaly_order_size, book_volume, hard_limit − |position|)`.
+
+After an anomaly fill the consumed volume is removed from the local book snapshot so the
+MM layer below does not double-count the same liquidity.
+
+**Why it works:** ~1% of ticks show the best ask below or best bid above the EWM fair
+value with a margin of ≈ 1–2 price units. Each fill locks in that edge immediately.
+
+---
+
+## 3. Layer 2 — Passive MM
+
+The reservation price is shifted away from the current (post-anomaly) inventory:
+
 ```
-TODO: 
-1. pressure based order size algorithm
-2. look at sharp when tunning params
+effective_pos  = position + anomaly_buys − anomaly_sells   (same tick)
+reservation    = fair − inventory_skew × effective_pos
 
-
-
-## Fair Value
-
-The raw Round 1 CSV contains some bad `mid_price = 0` rows when the top book is empty. The bot avoids learning from those rows by updating fair value only from a two-sided best bid/best ask mid:
-
-```text
-two_sided_mid = (best_bid + best_ask) / 2
-```
-
-The fair value is an exponentially weighted moving average:
-
-```text
-fair_t = alpha * two_sided_mid_t + (1 - alpha) * fair_{t-1}
-alpha = 2 / (fair_ewm_span + 1)
-```
-
-If the book is one-sided or empty after a fair value already exists, the bot keeps the previous fair value rather than chasing a noisy placeholder.
-
-## Inventory Control
-
-Inventory control happens in two layers.
-
-The hard position limit is the true safety boundary:
-
-```text
--80 <= position <= 80
+bid_quote      = floor(reservation − quote_width)
+ask_quote      = ceil(reservation  + quote_width)
 ```
 
-The soft cap is the strategy's normal appetite:
+Quotes are kept passive against the visible BBO:
 
-```text
--70 <= target position <= 70
+```
+bid_quote ≤ best_ask − 1
+ask_quote ≥ best_bid + 1
 ```
 
-When the bot is long, the reservation price moves lower, making bids less aggressive and asks more likely to fill. When the bot is short, the reservation price moves higher, making asks less aggressive and bids more likely to fill. This turns inventory risk into a continuous quoting adjustment instead of a hard on/off switch.
+Order sizes taper as `effective_pos` approaches the limit:
 
-## Quoting Rule
-
-The bot quotes around the reservation price:
-
-```text
-bid_quote = floor(reservation - quote_width)
-ask_quote = ceil(reservation + quote_width)
+```
+buy_qty  = min(order_size, max(0, soft_cap − effective_pos))
+sell_qty = min(order_size, max(0, soft_cap + effective_pos))
 ```
 
-Quotes are kept passive against the visible book:
+With `soft_cap = hard_limit = 80` the cap is effectively disabled, giving the MM layer
+full capacity to rebalance whatever inventory the anomaly layer accumulates.
 
-```text
-bid_quote <= best_ask - 1
-ask_quote >= best_bid + 1
+---
+
+## 4. Parameters
+
+```
+hard_limit              = 80
+soft_cap                = 80    (= hard_limit; parameter sweep confirmed no soft cap needed)
+order_size              = 10
+quote_width             = 7.0
+inventory_skew          = 0.01
+fair_ewm_span           = 10
+anomaly_order_size      = 10
+anomaly_margin_threshold= 0.0   (fill any ask < fair or bid > fair)
 ```
 
-This matches the research setup: the backtest assumes fills are mostly passive tape matches rather than aggressive crossing.
+Parameters were tuned by a 576-combination grid sweep on train days −2/−1 with a
+held-out evaluation on day 0.  Score function:
+`mean_equity − 0.5 × std − 8 × (80 − min(80, min_equity / 1000))`.
 
-## Current Backtest Result
+---
 
-Using the local backtester and the Round 1 ASH data, the current bot produced:
+## 5. Backtest Results
 
-```text
-day -2: 14483.5
-day -1: 15169.0
-day  0: 14121.0
-total: 43773.5
+### v1 (MM-only, round1_bot.py)
+
+```
+day −2 :  14 502
+day −1 :  15 029
+day  0 :  14 103
+total  :  43 634
 ```
 
-These results come from the local replay model, not the official exchange simulator. The useful signal is not the exact number, but the consistency across all three days and the fact that the held-out day stays positive.
+### v4 (anomaly + MM, bot_v4.py — current submission)
 
-## Files
+```
+day −2 :  16 882   (+2 380 vs v1)
+day −1 :  18 418   (+3 389 vs v1)
+day  0 :  16 791   (+2 688 vs v1, holdout)
+total  :  52 091   (+8 457 / +19 % vs v1)
+```
 
-```text
-research/round1_ash.ipynb   ASH analysis, parameter sweep, toy backtest
-rounds/round_1/ash_bot.py   submission-style strategy implementation
-scripts/run_and_plot.sh     local backtest and plot wrapper
+Results from the local replay model.  Anomaly fills contribute ~+500 on top of the
+v4-default (soft_cap 70) configuration, confirmed by the parameter sweep.
+
+---
+
+## 6. Files
+
+```
+rounds/round_1/bot_v4.py           current submission (anomaly + MM, soft_cap=80)
+rounds/round_1/bot_v3.py           v3 baseline (MM-only + PEP buy-and-hold)
+research/round1_ash.ipynb          analysis, anomaly detection, backtests, sweep
+docs/round1_pep_algorithm.md       PEP strategy reference
+scripts/run_and_plot.sh            local backtest + plot wrapper
+scripts/plot_submission_log.py     plot official IMC submission logs
 ```
