@@ -4,36 +4,34 @@ bot_v4.py — Round 1 submission
 Changes from v3
 ───────────────
 ASH (ASH_COATED_OSMIUM):
-  Added an anomaly layer on top of the existing passive MM.
+  Two-layer strategy: anomaly fills (aggressive) + passive MM.
 
-  Each tick, BEFORE placing MM quotes, we check whether the visible book
-  offers a fill that is better than the current EWM fair value:
+  Layer 1 — Anomaly fills:
+    Each tick, BEFORE placing MM quotes, check whether the visible book
+    offers a fill better than the EWM fair value:
+      • cheap ask  (best_ask < fair)  → aggressive BUY  at best_ask
+      • rich bid   (best_bid > fair)  → aggressive SELL at best_bid
+    Capped at ±ASH_ANOMALY_CAP (50) to stay in the bilateral trading range
+    and avoid pinning position at the hard limit.
 
-    • cheap ask  (best_ask < fair)  → place an aggressive BUY  at best_ask
-    • rich bid   (best_bid > fair)  → place an aggressive SELL at best_bid
-
-  The MM passive quotes are placed afterward with the remaining position
-  capacity (so the hard limit is never breached by the two layers combined).
-
-  Backtest result (research/round1_ash.ipynb, ash-combined-backtest cell):
-    day −2 : MM 14 502  → combined 16 645  (+2 143)
-    day −1 : MM 15 029  → combined 18 344  (+3 315)
-    day  0 : MM 14 103  → combined 16 602  (+2 499)
-    total  : MM 43 634  → combined 51 591  (+7 957 / +18 %)
+  Layer 2 — Passive MM:
+    Quote around a skewed reservation price using the remaining capacity.
+    effective_pos accounts for pending anomaly fills this tick.
 
 PEP (INTARIAN_PEPPER_ROOT):
   Unchanged from v3 — pure buy-and-hold (long 80 from tick 0 → sell at end).
 
-Parameters (tuned by 576-combo sweep on train days −2/−1):
-  ASH_HARD_LIMIT = 80, ASH_SOFT_CAP = 80 (= hard limit, no soft cap),
-  ASH_ORDER_SIZE = 10, ASH_QUOTE_WIDTH = 7.0,
-  ASH_INV_SKEW = 0.01, ASH_FAIR_EWM_SPAN = 10
+Parameters (8 064-combo sweep on train days −2/−1, held out day 0):
+  ASH_HARD_LIMIT       = 80
+  ASH_SOFT_CAP         = 80   (= hard limit; MM uses full range)
+  ASH_ANOMALY_CAP      = 50   (anomaly cap; keeps position bilateral)
+  ASH_MM_ORDER_SIZE    = 13   (tuned; larger than anomaly size)
+  ASH_ANOMALY_SIZE     = 10
+  ASH_QUOTE_WIDTH      = 7.0
+  ASH_INV_SKEW         = 0.01
+  ASH_FAIR_EWM_SPAN    = 10
 
-  Sweep result vs v4 defaults (soft_cap 70→80):
-    day −2 : 16 645 → 16 882  (+237)
-    day −1 : 18 344 → 18 418  (+74)
-    day  0 : 16 602 → 16 791  (+189, holdout)
-    total  : 51 591 → 52 091  (+500 / +1 %)
+  Train result (days −2/−1):  mean 17 810,  min 17 095
 """
 
 import json
@@ -50,13 +48,15 @@ class Trader:
     }
 
     # ── ASH parameters ───────────────────────────────────────────────────────
-    ASH_PRODUCT        = "ASH_COATED_OSMIUM"
-    ASH_HARD_LIMIT     = 80
-    ASH_SOFT_CAP       = 80   # tuned by sweep: equals hard limit → no soft cap needed with anomaly layer
-    ASH_ORDER_SIZE     = 10
-    ASH_QUOTE_WIDTH    = 7.0
-    ASH_INV_SKEW       = 0.01
-    ASH_FAIR_EWM_SPAN  = 10
+    ASH_PRODUCT          = "ASH_COATED_OSMIUM"
+    ASH_HARD_LIMIT       = 80
+    ASH_SOFT_CAP         = 80    # MM soft cap (= hard limit; no taper)
+    ASH_ANOMALY_CAP      = 50    # anomaly layer position cap
+    ASH_MM_ORDER_SIZE    = 13    # MM quote size (sweep-tuned)
+    ASH_ANOMALY_SIZE     = 10    # anomaly fill size
+    ASH_QUOTE_WIDTH      = 7.0
+    ASH_INV_SKEW         = 0.01
+    ASH_FAIR_EWM_SPAN    = 10
 
     # ── PEP parameters ───────────────────────────────────────────────────────
     PEP_PRODUCT      = "INTARIAN_PEPPER_ROOT"
@@ -108,35 +108,30 @@ class Trader:
         best_ask = min(order_depth.sell_orders) if order_depth.sell_orders else None
         best_bid = max(order_depth.buy_orders)  if order_depth.buy_orders  else None
 
-        # ── Layer 1: anomaly fills (aggressive) ──────────────────────────────
-        # Buy below fair / sell above fair before placing passive quotes.
-        # Track how much capacity each anomaly order consumes so the MM layer
-        # uses only the remaining room.
+        # ── Layer 1: anomaly fills (aggressive, capped at ±ASH_ANOMALY_CAP) ──
         anomaly_buy  = 0
         anomaly_sell = 0
 
-        if best_ask is not None and best_ask < fair and position < self.ASH_HARD_LIMIT:
+        if best_ask is not None and best_ask < fair and position < self.ASH_ANOMALY_CAP:
             ask_vol = order_depth.sell_orders[best_ask]   # negative in IMC convention
-            avail   = min(abs(ask_vol), self.ASH_HARD_LIMIT - position, self.ASH_ORDER_SIZE)
+            avail   = min(abs(ask_vol), self.ASH_ANOMALY_CAP - position, self.ASH_ANOMALY_SIZE)
             if avail > 0:
                 orders.append(Order(self.ASH_PRODUCT, best_ask, avail))
                 anomaly_buy = avail
 
-        if best_bid is not None and best_bid > fair and position > -self.ASH_HARD_LIMIT:
+        if best_bid is not None and best_bid > fair and position > -self.ASH_ANOMALY_CAP:
             bid_vol = order_depth.buy_orders[best_bid]    # positive in IMC convention
-            avail   = min(bid_vol, self.ASH_HARD_LIMIT + position, self.ASH_ORDER_SIZE)
+            avail   = min(bid_vol, self.ASH_ANOMALY_CAP + position, self.ASH_ANOMALY_SIZE)
             if avail > 0:
                 orders.append(Order(self.ASH_PRODUCT, best_bid, -avail))
                 anomaly_sell = avail
 
         # ── Layer 2: passive MM quotes ────────────────────────────────────────
-        # Adjust the effective position to account for the anomaly orders just
-        # placed — they will almost certainly fill this tick.
         effective_pos = position + anomaly_buy - anomaly_sell
         reservation   = fair - self.ASH_INV_SKEW * effective_pos
         bid_q, ask_q  = self._quote_around(order_depth, reservation, self.ASH_QUOTE_WIDTH)
         buy_qty, sell_qty = self._soft_cap(
-            effective_pos, self.ASH_SOFT_CAP, self.ASH_HARD_LIMIT, self.ASH_ORDER_SIZE
+            effective_pos, self.ASH_SOFT_CAP, self.ASH_HARD_LIMIT, self.ASH_MM_ORDER_SIZE
         )
 
         if buy_qty > 0:

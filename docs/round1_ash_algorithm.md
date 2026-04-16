@@ -37,16 +37,22 @@ Before placing any passive quotes the bot inspects the top-of-book:
 
 | Condition | Action |
 |---|---|
-| `best_ask < fair` | Aggressive BUY at `best_ask` |
-| `best_bid > fair` | Aggressive SELL at `best_bid` |
+| `best_ask < fair` and `position < +anomaly_cap` | Aggressive BUY at `best_ask` |
+| `best_bid > fair` and `position > −anomaly_cap` | Aggressive SELL at `best_bid` |
 
-Fill size is capped at `min(anomaly_order_size, book_volume, hard_limit − |position|)`.
+Fill size is capped at `min(anomaly_order_size, book_volume, anomaly_cap − |position|)`.
 
-After an anomaly fill the consumed volume is removed from the local book snapshot so the
-MM layer below does not double-count the same liquidity.
+The anomaly layer uses `anomaly_cap = 50` rather than the hard limit (80), keeping the
+bot in the bilateral trading range.  This avoids pinning at ±80 (where the bot can
+only trade one-sided) and was confirmed better by the 8 064-combo sweep: 0 ticks at
+the hard limit vs 365 with no cap, and +569 on the holdout day.
 
 **Why it works:** ~1% of ticks show the best ask below or best bid above the EWM fair
-value with a margin of ≈ 1–2 price units. Each fill locks in that edge immediately.
+value by ≈ 1–2 price units.  Each fill locks in that edge immediately.
+
+**Note on fill prices:** anomaly buys always execute at the ask = mid + spread/2, so
+`fill_price − mid > 0` always.  The actual edge is `fair − fill_price < 0`, confirmed
+by data: `fill_price − fair: mean ≈ −1.54`, no fills above fair.
 
 ---
 
@@ -72,30 +78,31 @@ ask_quote ≥ best_bid + 1
 Order sizes taper as `effective_pos` approaches the limit:
 
 ```
-buy_qty  = min(order_size, max(0, soft_cap − effective_pos))
-sell_qty = min(order_size, max(0, soft_cap + effective_pos))
+buy_qty  = min(mm_order_size, max(0, soft_cap − effective_pos))
+sell_qty = min(mm_order_size, max(0, soft_cap + effective_pos))
 ```
 
-With `soft_cap = hard_limit = 80` the cap is effectively disabled, giving the MM layer
-full capacity to rebalance whatever inventory the anomaly layer accumulates.
+With `soft_cap = hard_limit = 80` the MM layer has full capacity to rebalance whatever
+inventory the anomaly layer accumulates.
 
 ---
 
 ## 4. Parameters
 
 ```
-hard_limit              = 80
-soft_cap                = 80    (= hard_limit; parameter sweep confirmed no soft cap needed)
-order_size              = 10
-quote_width             = 7.0
-inventory_skew          = 0.01
-fair_ewm_span           = 10
-anomaly_order_size      = 10
-anomaly_margin_threshold= 0.0   (fill any ask < fair or bid > fair)
+hard_limit         = 80
+soft_cap           = 80    (= hard_limit; sweep confirmed no taper needed)
+anomaly_cap        = 50    (anomaly layer position cap; keeps bot bilateral)
+mm_order_size      = 13    (MM quote size; sweep-tuned)
+anomaly_order_size = 10
+quote_width        = 7.0
+inventory_skew     = 0.01
+fair_ewm_span      = 10
 ```
 
-Parameters were tuned by a 576-combination grid sweep on train days −2/−1 with a
-held-out evaluation on day 0.  Score function:
+Parameters were tuned by an **8 064-combination** grid sweep on train days −2/−1 with a
+held-out evaluation on day 0.  Grid axes: `soft_cap`, `mm_order_size`, `inventory_skew`,
+`anomaly_order_size`, `anomaly_margin_threshold`, `anomaly_cap`.  Score function:
 `mean_equity − 0.5 × std − 8 × (80 − min(80, min_equity / 1000))`.
 
 ---
@@ -114,21 +121,20 @@ total  :  43 634
 ### v4 (anomaly + MM, bot_v4.py — current submission)
 
 ```
-day −2 :  16 882   (+2 380 vs v1)
-day −1 :  18 418   (+3 389 vs v1)
-day  0 :  16 791   (+2 688 vs v1, holdout)
-total  :  52 091   (+8 457 / +19 % vs v1)
+train days −2/−1:  mean 17 810,  min 17 095   (8 064-combo best params)
+day  0 (holdout):  +569 vs no-anomaly-cap baseline
 ```
 
-Results from the local replay model.  Anomaly fills contribute ~+500 on top of the
-v4-default (soft_cap 70) configuration, confirmed by the parameter sweep.
+Results from the local replay model.  The anomaly layer (vs MM-only) contributes
+~+500/day on the 576-combo sweep; adding the `anomaly_cap=50` axis to the 8 064-combo
+sweep adds a further +569 on the holdout day by eliminating hard-limit pinning.
 
 ---
 
 ## 6. Files
 
 ```
-rounds/round_1/bot_v4.py           current submission (anomaly + MM, soft_cap=80)
+rounds/round_1/bot_v4.py           current submission (anomaly + MM, anomaly_cap=50)
 rounds/round_1/bot_v3.py           v3 baseline (MM-only + PEP buy-and-hold)
 research/round1_ash.ipynb          analysis, anomaly detection, backtests, sweep
 docs/round1_pep_algorithm.md       PEP strategy reference
