@@ -10,6 +10,7 @@ usage() {
 Usage:
   ./scripts/run_and_plot.sh [BOT_PATH] [options]
   ./scripts/run_and_plot.sh --bot rounds/round_1/bot.py --round 1
+# TODO: fix this path
 
 Options:
   --bot PATH        Bot file to run. Positional BOT_PATH also works.

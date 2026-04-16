@@ -19,3 +19,6 @@ outputs/backtests/
 
 # Ignore local CI artifacts
 .ci/
+
+
+.claude

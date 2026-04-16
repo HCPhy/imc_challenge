@@ -33,6 +33,11 @@ quote_width     = 7.0
 inventory_skew  = 0.01
 fair_ewm_span   = 10
 ```
+TODO: 
+1. pressure based order size algorithm
+2. look at sharp when tunning params
+
+
 
 ## Fair Value
 

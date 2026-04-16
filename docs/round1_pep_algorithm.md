@@ -50,6 +50,11 @@ the fair value is reliable.
 fair_t = mid0_est_t + k × timestamp_t
 ```
 
+TODO: 
+1. use fv_{t + 1} on t;
+2. 
+
+
 ### Cross-day reset
 
 `traderData` persists between days but the exchange timestamp resets to zero each day.
