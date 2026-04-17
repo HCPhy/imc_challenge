@@ -99,40 +99,36 @@ At 10,000 units, vol@30 also reaches 40k → three-way tie → CP=30, profit = 0
 
 ---
 
-### EMBER_MUSHROOM — bid 19,999 @ 20
+### EMBER_MUSHROOM — bid 19,999 @ 17 (any price 17–20 works equally)
 
 | Strategy | Qty @ Price | CP | Fill | Profit |
 |---|---|---|---|---|
 | Naive join@15 | any @ 15 | 15 | 0 | 0 |
 | Push to CP=17 | 20,000 @ 17 | 17 | 20,000 | 58,000 |
 | Push to CP=18 | 40,000 @ 20 | 18 | 40,000 | 76,000 |
-| **Optimal** | **19,999 @ 20** | **16** | **19,999** | **77,996** |
+| **Optimal** | **19,999 @ 17–20** | **16** | **19,999** | **77,996** |
 
-**Why it works:** at Q=19,999 @ 20, vol@16 = 91k and vol@17 = 90,999 — just 1 unit below a tie — so **CP=16** (3.9 profit/unit). At Q=20,000, vol@17 reaches 91k = vol@16, tie-break picks 17, and profit collapses to 2.9/unit.
+**Why it works:** at Q=19,999, vol@16 = 91k and vol@17 = 90,999 — just 1 unit short of a tie — so **CP=16** (3.9 profit/unit). At Q=20,000, vol@17 hits 91k = vol@16, tie-break picks 17, and profit collapses to 2.9/unit.
 
-Bidding at price 20 is crucial: it puts you ahead of existing 17k@19, 6k@18, 5k@17 in the fill queue. After the existing 43k@20 fills, you take 19,999 of the remaining 48k.
+Any bid price from **17 to 20** gives identical results: you need price > 16 for priority over the existing 10k@16, but going higher than 20 risks overpaying above buyback. The fill trace below uses bid@17 as the minimum safe choice:
 
 Fill trace at CP=16, supply=91k:
 ```
 existing 43k@20 → 48k left
-me     19,999@20 → 28,001 left
-existing 17k@19 → 11,001 left
-existing  6k@18 →  5,001 left
-existing  5k@17 →      1 left
-existing 10k@16 →      0 left
+existing 17k@19 → 31k left
+existing  6k@18 → 25k left
+existing  5k@17 → 20k left   ← existing same-price bids come first
+me     19,999@17 →     1 left
+existing 10k@16 →     0 left
 ```
 
-**Order: 19,999 units @ price 20 → profit = 77,996 XIRECs**
+**Order: 19,999 units @ price 17 → profit = 77,996 XIRECs**
 
 ---
 
 ### Total expected profit: ~87,995 XIRECs
 
 Analysis notebook: [`research/round1_manual.ipynb`](../research/round1_manual.ipynb)
-
-
-
-
 
 
 
