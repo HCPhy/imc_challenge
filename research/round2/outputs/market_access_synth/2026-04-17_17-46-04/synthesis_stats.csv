@@ -1,0 +1,3 @@
+seed,view,aux_day,main_day,rows,cross_repairs,latent_bid_volume,latent_ask_volume,kept_bid_volume,kept_ask_volume,aux_price_offset_abs_sum,aux_price_offset_rows
+0,full,-1,-1,20000,28,762851,761934,762851,761934,0,0
+0,reduced,-1,-1,20000,28,762851,761934,610177,609638,0,0

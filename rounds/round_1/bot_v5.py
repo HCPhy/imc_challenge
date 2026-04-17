@@ -7,7 +7,7 @@ ASH (ASH_COATED_OSMIUM):
   Same anomaly + passive MM logic as v4.
 
 PEP (INTARIAN_PEPPER_ROOT):
-  Buy-and-hold with small execution filters from research/round1_pep.ipynb:
+  Buy-and-hold with small execution filters from research/round1/round1_pep.ipynb:
     - Entry: anomaly-first buy, then buy asks within fair + 8.0.
     - Exit: from timestamp 998_000, anomaly-first sell, then sell bids within
       fair - 8.0.

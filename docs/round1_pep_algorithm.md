@@ -39,7 +39,7 @@ fair_t      = mid0_est + k × t
 ## 2. Poisson Anomaly Model
 
 Buy and sell anomalies (timestamps where `best_ask < fair` or `best_bid > fair`) were
-tested for a Poisson arrival process on training days (see `research/round1_pep.ipynb`).
+tested for a Poisson arrival process on training days (see `research/round1/round1_pep.ipynb`).
 
 | Side | Source | Events/day | Mean wait (ts) | Mean edge | Wait cost (`k×wait`) | Option value |
 |---|---|---|---|---|---|---|
@@ -153,6 +153,7 @@ All days reached +80 and exited flat.
 
 ```
 rounds/round_1/bot_v6.py           current submission
-research/round1_pep.ipynb          full analysis: drift, anomaly Poisson test, recycle sweep
+research/round1/round1_pep.ipynb   full analysis: drift, anomaly Poisson test, recycle sweep
+research/round1/pep_recycle_sweep.py
 docs/round1_ash_algorithm.md       ASH strategy reference
 ```

@@ -29,7 +29,7 @@ class Trader:
     # Hold window  : rest of day until final 10 ticks   → no orders
     # Exit window  : final 10 ticks     (ts ≥ 999 000) → sell at best_bid
     #
-    # Liquidity check (from research/round1_pep.ipynb):
+    # Liquidity check (from research/round1/round1_pep.ipynb):
     #   cumulative bid depth hits 80 units within 3–6 ticks of ts=999 000,
     #   so 10 ticks gives ~1.7× safety margin.
     #

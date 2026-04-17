@@ -1,0 +1,19 @@
+{
+  "bot": "/Users/hanchenliu/Desktop/imc_challenge/rounds/round_2/bot_v0.py",
+  "data_root": "/Users/hanchenliu/Desktop/imc_challenge/data/rounds",
+  "aux_round": 1,
+  "main_round": 2,
+  "day_pairs": [
+    "-1:-1"
+  ],
+  "seeds": 1024,
+  "seed_start": 0,
+  "jobs": 10,
+  "combine_mode": "balanced",
+  "observed_fraction": 0.8,
+  "reduced_fraction": 0.8,
+  "align_aux_prices": "auto",
+  "trades_source": "main",
+  "keep_generated": true,
+  "cache_full": true
+}

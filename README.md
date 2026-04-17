@@ -30,6 +30,7 @@ imc_challenge/
 │       ├── bot.py
 │       └── example.py
 ├── research/                 # Notebooks and analysis
+│   └── round1/               # Round 1 notebooks, sweep scripts, and generated outputs
 ├── schemas/                  # IMC data models
 └── .github/workflows/        # GitHub Actions CI
 ```

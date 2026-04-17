@@ -7,7 +7,7 @@ ASH (ASH_COATED_OSMIUM):
   Same anomaly + passive MM logic as v4.
 
 PEP (INTARIAN_PEPPER_ROOT):
-  Full-long anomaly recycling from research/round1_pep.ipynb:
+  Full-long anomaly recycling from research/round1/round1_pep.ipynb:
     - Build the +80 drift position with anomaly-first, width-backed buying.
     - While holding full long, sell up to 10 units into rich bids at fair + 6.0
       while preserving a +70 core.

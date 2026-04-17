@@ -13,6 +13,10 @@ ROUND_POSITION_LIMITS: Dict[int, Dict[str, int]] = {
         "ASH_COATED_OSMIUM": 80,
         "INTARIAN_PEPPER_ROOT": 80,
     },
+    2: {
+        "ASH_COATED_OSMIUM": 80,
+        "INTARIAN_PEPPER_ROOT": 80,
+    },
 }
 
 

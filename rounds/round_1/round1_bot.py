@@ -20,7 +20,7 @@ class Trader:
     ASH_INV_SKEW = 0.01
     ASH_FAIR_EWM_SPAN = 10
 
-    # ── PEP parameters (tuned via full 2500-point sweep in research/round1_pep.ipynb) ──
+    # ── PEP parameters (tuned via full 2500-point sweep in research/round1/round1_pep.ipynb) ──
     # Sweep: train days −2/−1, score = min_equity + 0.25·mean − 0.5·std − 8·max_pos
     # Best: quote_width=5.0, inv_skew=0.05, resid_skew=0.3, soft_cap=40, order_size=10
     #   train_score=6754  train_mean=12458  train_min=6793  max_pos=40

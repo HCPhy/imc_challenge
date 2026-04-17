@@ -128,8 +128,7 @@ existing 10k@16 →     0 left
 
 ### Total expected profit: ~87,995 XIRECs
 
-Analysis notebook: [`research/round1_manual.ipynb`](../research/round1_manual.ipynb)
-
+Analysis notebook: [`research/round1/round1_manual.ipynb`](../research/round1/round1_manual.ipynb)
 
 
 

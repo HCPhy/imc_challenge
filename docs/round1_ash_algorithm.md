@@ -136,7 +136,7 @@ sweep adds a further +569 on the holdout day by eliminating hard-limit pinning.
 ```
 rounds/round_1/bot_v4.py           current submission (anomaly + MM, anomaly_cap=50)
 rounds/round_1/bot_v3.py           v3 baseline (MM-only + PEP buy-and-hold)
-research/round1_ash.ipynb          analysis, anomaly detection, backtests, sweep
+research/round1/round1_ash.ipynb   analysis, anomaly detection, backtests, sweep
 docs/round1_pep_algorithm.md       PEP strategy reference
 scripts/run_and_plot.sh            local backtest + plot wrapper
 scripts/plot_submission_log.py     plot official IMC submission logs

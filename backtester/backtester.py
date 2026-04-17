@@ -74,8 +74,14 @@ def resolve_shared_limits_for_trader(trader, round_no: int, products: List[str])
 
 
 def clean_int(v):
-    if pd.isna(v):
+    if v is None:
         return None
+    try:
+        if v != v:
+            return None
+    except TypeError:
+        if pd.isna(v):
+            return None
     return int(v)
 
 
@@ -93,6 +99,24 @@ def build_order_depth(row: pd.Series) -> OrderDepth:
     return depth
 
 
+def build_order_depth_from_record(rec) -> OrderDepth:
+    depth = OrderDepth()
+    for bp_raw, bv_raw, ap_raw, av_raw in (
+        (rec.bid_price_1, rec.bid_volume_1, rec.ask_price_1, rec.ask_volume_1),
+        (rec.bid_price_2, rec.bid_volume_2, rec.ask_price_2, rec.ask_volume_2),
+        (rec.bid_price_3, rec.bid_volume_3, rec.ask_price_3, rec.ask_volume_3),
+    ):
+        bp = clean_int(bp_raw)
+        bv = clean_int(bv_raw)
+        ap = clean_int(ap_raw)
+        av = clean_int(av_raw)
+        if bp is not None and bv is not None and bv > 0:
+            depth.buy_orders[bp] = bv
+        if ap is not None and av is not None and av > 0:
+            depth.sell_orders[ap] = -av
+    return depth
+
+
 def get_mid_from_row(row: pd.Series) -> float:
     # Prefer two-sided BBO mid; fall back to a positive mid_price only when
     # no BBO is available.  A zero mid_price is a placeholder for an empty
@@ -103,6 +127,26 @@ def get_mid_from_row(row: pd.Series) -> float:
         return (bid + ask) / 2.0
 
     mid = row.get("mid_price")
+    if pd.notna(mid) and float(mid) > 0:
+        return float(mid)
+
+    if bid is not None:
+        return float(bid)
+    if ask is not None:
+        return float(ask)
+    return math.nan
+
+
+def get_mid_from_record(rec) -> float:
+    # Prefer two-sided BBO mid; fall back to a positive mid_price only when
+    # no BBO is available.  A zero mid_price is a placeholder for an empty
+    # book and must NOT be used for mark-to-market.
+    bid = clean_int(rec.bid_price_1)
+    ask = clean_int(rec.ask_price_1)
+    if bid is not None and ask is not None:
+        return (bid + ask) / 2.0
+
+    mid = rec.mid_price
     if pd.notna(mid) and float(mid) > 0:
         return float(mid)
 
@@ -325,7 +369,20 @@ def run_backtest_single_dataset(
 
     trader = TraderClass()
 
-    timestamps = sorted(prices["timestamp"].unique())
+    timestamp_groups = []
+    current_ts = None
+    current_records = []
+    for rec in prices.itertuples(index=False):
+        ts = int(rec.timestamp)
+        if current_ts is None:
+            current_ts = ts
+        elif ts != current_ts:
+            timestamp_groups.append((current_ts, current_records))
+            current_ts = ts
+            current_records = []
+        current_records.append(rec)
+    if current_ts is not None:
+        timestamp_groups.append((current_ts, current_records))
     products = sorted(prices["product"].unique())
     limits = resolve_shared_limits_for_trader(trader, round_no, products)
 
@@ -342,29 +399,30 @@ def run_backtest_single_dataset(
     fill_rows = []
 
     mt_by_ts = defaultdict(lambda: defaultdict(list))
-    for _, row in market_trades.iterrows():
+    for rec in market_trades.itertuples(index=False):
+        buyer = getattr(rec, "buyer", None)
+        seller = getattr(rec, "seller", None)
         trade = Trade(
-            symbol=row["symbol"],
-            price=int(row["price"]),
-            quantity=int(row["quantity"]),
-            buyer=None if pd.isna(row.get("buyer")) else str(row.get("buyer")),
-            seller=None if pd.isna(row.get("seller")) else str(row.get("seller")),
-            timestamp=int(row["timestamp"]),
+            symbol=rec.symbol,
+            price=int(rec.price),
+            quantity=int(rec.quantity),
+            buyer=None if pd.isna(buyer) else str(buyer),
+            seller=None if pd.isna(seller) else str(seller),
+            timestamp=int(rec.timestamp),
         )
-        mt_by_ts[int(row["timestamp"])][row["symbol"]].append(trade)
+        mt_by_ts[int(rec.timestamp)][rec.symbol].append(trade)
 
-    for ts in timestamps:
-        slice_df = prices[prices["timestamp"] == ts]
+    for ts, records in timestamp_groups:
         order_depths = {}
         mid_prices = {}
-        for _, row in slice_df.iterrows():
-            product = row["product"]
-            order_depths[product] = build_order_depth(row)
-            mid_prices[product] = get_mid_from_row(row)
+        for rec in records:
+            product = rec.product
+            order_depths[product] = build_order_depth_from_record(rec)
+            mid_prices[product] = get_mid_from_record(rec)
 
         state = TradingState(
             traderData=trader_data,
-            timestamp=int(ts),
+            timestamp=ts,
             listings={},
             order_depths=order_depths,
             own_trades={p: list(own_trades_last_tick[p]) for p in products},
@@ -442,7 +500,7 @@ def run_backtest_single_dataset(
     summary = {
         "prices_file": str(prices_path),
         "trades_file": str(trades_path),
-        "num_timestamps": int(len(timestamps)),
+        "num_timestamps": int(len(timestamp_groups)),
         "products": products,
         "final_positions": positions,
         "final_cash": cash,

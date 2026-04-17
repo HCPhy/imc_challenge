@@ -1,0 +1,11 @@
+{
+  "num_seeds": 1,
+  "access_value_mean": 1572.0,
+  "access_value_median": 1572.0,
+  "access_value_p25": 1572.0,
+  "access_value_p75": 1572.0,
+  "full_mid_mean": 10750.36425,
+  "reduced_mid_mean": 10750.363325,
+  "full_mid_std": 776.883997797766,
+  "reduced_mid_std": 776.8849983089433
+}
