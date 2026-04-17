@@ -63,6 +63,10 @@ class Trader:
     PEP_HARD_LIMIT   = 80
     PEP_UNITS        = 80
     PEP_ORDER_SIZE   = 10
+    PEP_K            = 0.001
+    PEP_ENTRY_EDGE   = 9.5      # buy early asks only if not too rich vs drift fair
+    PEP_ANOMALY_EDGE = 0.0      # after entry, only buy asks strictly below fair
+    PEP_T_FORCE_BUY  = 5_000    # fallback so the +80 drift position is not missed
     PEP_T_ENTRY_END  = 99_990   # first 10 % of day
     PEP_T_EXIT_START = 999_000  # final 10 ticks
 
@@ -86,7 +90,16 @@ class Trader:
         pep_depth = state.order_depths.get(self.PEP_PRODUCT)
         if pep_depth is not None:
             pos = state.position.get(self.PEP_PRODUCT, 0)
-            result[self.PEP_PRODUCT] = self._trade_pep(pep_depth, pos, state.timestamp)
+            orders, pep_td = self._trade_pep(
+                pep_depth,
+                pos,
+                state.timestamp,
+                td.get("pep_mid0"),
+                int(td.get("pep_n", 0)),
+                int(td.get("pep_prev_ts", -1)),
+            )
+            result[self.PEP_PRODUCT] = orders
+            td.update(pep_td)
 
         return result, 0, json.dumps(td, separators=(",", ":"))
 
@@ -148,21 +161,61 @@ class Trader:
         order_depth: OrderDepth,
         position: int,
         timestamp: int,
-    ) -> List[Order]:
+        mid0_est: Optional[float],
+        n_obs: int,
+        prev_ts: int,
+    ) -> Tuple[List[Order], dict]:
+        orders: List[Order] = []
+
+        if timestamp < prev_ts:
+            mid0_est = None
+            n_obs = 0
+
+        mid = self._two_sided_mid(order_depth)
+        if mid is not None:
+            de_trended = mid - self.PEP_K * timestamp
+            if mid0_est is None:
+                mid0_est = de_trended
+                n_obs = 1
+            else:
+                n_obs += 1
+                mid0_est += (de_trended - mid0_est) / n_obs
+
+        td_out = {
+            "pep_mid0": mid0_est,
+            "pep_n": n_obs,
+            "pep_prev_ts": timestamp,
+        }
+
         best_bid = max(order_depth.buy_orders)  if order_depth.buy_orders  else None
         best_ask = min(order_depth.sell_orders) if order_depth.sell_orders else None
+        fair = None if mid0_est is None else mid0_est + self.PEP_K * timestamp
 
-        if timestamp <= self.PEP_T_ENTRY_END and position < self.PEP_UNITS:
-            want = min(self.PEP_ORDER_SIZE, self.PEP_UNITS - position)
-            if want > 0 and best_ask is not None:
-                return [Order(self.PEP_PRODUCT, best_ask, want)]
-
-        elif timestamp >= self.PEP_T_EXIT_START and position > 0:
+        if timestamp >= self.PEP_T_EXIT_START and position > 0:
             want = min(self.PEP_ORDER_SIZE, position)
             if want > 0 and best_bid is not None:
-                return [Order(self.PEP_PRODUCT, best_bid, -want)]
+                orders.append(Order(self.PEP_PRODUCT, best_bid, -want))
+            return orders, td_out
 
-        return []
+        if position >= self.PEP_UNITS or best_ask is None:
+            return orders, td_out
+
+        buy_ok = False
+        if timestamp <= self.PEP_T_ENTRY_END:
+            buy_ok = (
+                fair is None
+                or best_ask <= fair + self.PEP_ENTRY_EDGE
+                or timestamp >= self.PEP_T_FORCE_BUY
+            )
+        elif fair is not None:
+            buy_ok = best_ask < fair - self.PEP_ANOMALY_EDGE
+
+        if buy_ok:
+            want = min(self.PEP_ORDER_SIZE, self.PEP_UNITS - position)
+            if want > 0:
+                orders.append(Order(self.PEP_PRODUCT, best_ask, want))
+
+        return orders, td_out
 
     # ── Shared helpers ───────────────────────────────────────────────────────
 
