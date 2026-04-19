@@ -60,3 +60,7 @@ This defaults to `--seeds 20 --jobs 10` and maps `ROUND_1` day `-1` to
 Open `market_access_output_analysis.ipynb` to analyze the latest output run,
 plot the generated price gaps, and convert the access-value distribution into
 Market Access Fee bid levels.
+
+Open `round2_manual_invest_expand.ipynb` to solve the manual Invest & Expand
+challenge. It models Research/Scale deterministically, treats Speed as a
+rank-percentile game against the field, and compares robust allocation choices.
