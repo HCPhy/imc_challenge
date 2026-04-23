@@ -3,7 +3,7 @@
 .spyproject/
 data/results/
 data/logs/
-outputs/backtests/
+outputs/
 
 # Ignore Pyre internal state
 .pyre/
