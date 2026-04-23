@@ -468,6 +468,9 @@ def backtest_root(
             trades_path=trades_path(data_root, round_id, day),
             TraderClass=TraderClass,
             round_no=round_id,
+            use_dataset_cache=False,
+            collect_equity=False,
+            collect_fills=False,
         )
         equity = float(summary["final_total_equity"])
         total += equity

@@ -72,6 +72,11 @@ It searches under `data/rounds/ROUND_X/` or `data/rounds/ROUND_X/data/`, pairs e
 
 The core replay loop lives in `run_backtest_single_dataset()` in [`backtester.py`](./backtester.py).
 
+For large parameter sweeps, `prepare_backtest_dataset()` lets you parse a
+prices/trades pair once and reuse it across many bot variants. The same
+`run_backtest_single_dataset()` entrypoint also accepts `collect_equity=False`
+and `collect_fills=False` when you only need summary metrics.
+
 ## TradingState Fields
 
 On every timestamp, the backtester constructs a `TradingState` and passes it to:

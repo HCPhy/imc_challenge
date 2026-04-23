@@ -20,7 +20,6 @@ timestamp.  The recycling layer only temporarily frees a small slice of the
 long inventory when rich-bid anomalies are large enough.
 """
 
-import json
 import math
 from typing import Dict, List, Optional, Tuple
 
@@ -61,6 +60,8 @@ class Trader:
     PEP_RECYCLE_CAP = 30
     PEP_RECYCLE_SELL_EDGE = 6.0
     PEP_BUYBACK_TIMEOUT = 50_000
+    TD_SEPARATOR = "|"
+    TD_FIELD_COUNT = 6
 
     def __init__(self):
         self._ash_alpha = 2.0 / (self.ASH_FAIR_EWM_SPAN + 1.0)
@@ -96,7 +97,7 @@ class Trader:
             result[self.PEP_PRODUCT] = orders
             td.update(pep_td)
 
-        return result, 0, json.dumps(td, separators=(",", ":"))
+        return result, 0, self._write(td)
 
     # ASH: anomaly layer + passive MM
 
@@ -374,8 +375,68 @@ class Trader:
     def _read(self, raw: str) -> dict:
         if not raw:
             return {}
+        if not raw.lstrip().startswith("{"):
+            parts = raw.split(self.TD_SEPARATOR)
+            if len(parts) == self.TD_FIELD_COUNT:
+                data = {}
+                ash_fair = self._decode_float(parts[0])
+                pep_mid0 = self._decode_float(parts[1])
+                pep_n = self._decode_int(parts[2])
+                pep_prev_ts = self._decode_int(parts[3])
+                pep_under_since = self._decode_int(parts[5])
+
+                if ash_fair is not None:
+                    data["ash_fair"] = ash_fair
+                if pep_mid0 is not None:
+                    data["pep_mid0"] = pep_mid0
+                if pep_n is not None:
+                    data["pep_n"] = pep_n
+                if pep_prev_ts is not None:
+                    data["pep_prev_ts"] = pep_prev_ts
+                data["pep_full_seen"] = parts[4] == "1"
+                if pep_under_since is not None:
+                    data["pep_under_since"] = pep_under_since
+                return data
         try:
+            import json
+
             data = json.loads(raw)
         except Exception:
             return {}
         return data if isinstance(data, dict) else {}
+
+    def _write(self, td: dict) -> str:
+        return self.TD_SEPARATOR.join(
+            (
+                self._encode_float(td.get("ash_fair")),
+                self._encode_float(td.get("pep_mid0")),
+                self._encode_int(td.get("pep_n")),
+                self._encode_int(td.get("pep_prev_ts")),
+                "1" if td.get("pep_full_seen") else "0",
+                self._encode_int(td.get("pep_under_since")),
+            )
+        )
+
+    @staticmethod
+    def _encode_float(value) -> str:
+        if value is None:
+            return ""
+        return format(float(value), ".17g")
+
+    @staticmethod
+    def _encode_int(value) -> str:
+        if value is None:
+            return ""
+        return str(int(value))
+
+    @staticmethod
+    def _decode_float(text: str) -> Optional[float]:
+        if not text:
+            return None
+        return float(text)
+
+    @staticmethod
+    def _decode_int(text: str) -> Optional[int]:
+        if not text:
+            return None
+        return int(text)

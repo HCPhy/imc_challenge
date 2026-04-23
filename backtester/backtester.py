@@ -41,6 +41,55 @@ class TapeTrade:
     quantity: int
 
 
+@dataclass(frozen=True)
+class TradeTemplate:
+    symbol: str
+    price: int
+    quantity: int
+    buyer: str | None
+    seller: str | None
+    timestamp: int
+
+    def to_trade(self) -> Trade:
+        return Trade(
+            symbol=self.symbol,
+            price=self.price,
+            quantity=self.quantity,
+            buyer=self.buyer,
+            seller=self.seller,
+            timestamp=self.timestamp,
+        )
+
+
+@dataclass(frozen=True)
+class ProductSnapshot:
+    product: str
+    buy_orders: Tuple[Tuple[int, int], ...]
+    sell_orders: Tuple[Tuple[int, int], ...]
+    mid_price: float
+
+    def to_order_depth(self) -> OrderDepth:
+        return OrderDepth(
+            buy_orders=dict(self.buy_orders),
+            sell_orders=dict(self.sell_orders),
+        )
+
+
+@dataclass(frozen=True)
+class PreparedBacktestDataset:
+    prices_path: Path
+    trades_path: Path
+    products: Tuple[str, ...]
+    timestamp_groups: Tuple[Tuple[int, Tuple[ProductSnapshot, ...]], ...]
+    market_trades_by_ts: Dict[int, Dict[str, Tuple[TradeTemplate, ...]]]
+
+
+_PREPARED_DATASET_CACHE: Dict[
+    Tuple[Tuple[str, int, int], Tuple[str, int, int]],
+    PreparedBacktestDataset,
+] = {}
+
+
 def load_trader_class(bot_path: Path):
     try:
         return load_standalone_trader_class(bot_path)
@@ -187,6 +236,103 @@ def detect_csv_separator(path: Path) -> str:
 
 def read_market_csv(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, sep=detect_csv_separator(path))
+
+
+def _cache_key_for_path(path: Path) -> Tuple[str, int, int]:
+    resolved = path.resolve()
+    stat = resolved.stat()
+    return str(resolved), int(stat.st_mtime_ns), int(stat.st_size)
+
+
+def build_product_snapshot_from_record(rec) -> ProductSnapshot:
+    buy_orders = []
+    sell_orders = []
+    for bp_raw, bv_raw, ap_raw, av_raw in (
+        (rec.bid_price_1, rec.bid_volume_1, rec.ask_price_1, rec.ask_volume_1),
+        (rec.bid_price_2, rec.bid_volume_2, rec.ask_price_2, rec.ask_volume_2),
+        (rec.bid_price_3, rec.bid_volume_3, rec.ask_price_3, rec.ask_volume_3),
+    ):
+        bp = clean_int(bp_raw)
+        bv = clean_int(bv_raw)
+        ap = clean_int(ap_raw)
+        av = clean_int(av_raw)
+        if bp is not None and bv is not None and bv > 0:
+            buy_orders.append((bp, bv))
+        if ap is not None and av is not None and av > 0:
+            sell_orders.append((ap, -av))
+    return ProductSnapshot(
+        product=str(rec.product),
+        buy_orders=tuple(buy_orders),
+        sell_orders=tuple(sell_orders),
+        mid_price=get_mid_from_record(rec),
+    )
+
+
+def prepare_backtest_dataset(
+    prices_path: Path,
+    trades_path: Path,
+    *,
+    use_cache: bool = True,
+) -> PreparedBacktestDataset:
+    prices_path = Path(prices_path)
+    trades_path = Path(trades_path)
+
+    cache_key = (_cache_key_for_path(prices_path), _cache_key_for_path(trades_path))
+    if use_cache:
+        cached = _PREPARED_DATASET_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+
+    prices = read_market_csv(prices_path).sort_values(["timestamp", "product"]).reset_index(drop=True)
+    market_trades = read_market_csv(trades_path).sort_values(["timestamp", "symbol"]).reset_index(drop=True)
+
+    timestamp_groups = []
+    current_ts = None
+    current_records = []
+    for rec in prices.itertuples(index=False):
+        ts = int(rec.timestamp)
+        if current_ts is None:
+            current_ts = ts
+        elif ts != current_ts:
+            timestamp_groups.append((current_ts, tuple(current_records)))
+            current_ts = ts
+            current_records = []
+        current_records.append(build_product_snapshot_from_record(rec))
+    if current_ts is not None:
+        timestamp_groups.append((current_ts, tuple(current_records)))
+
+    products = tuple(sorted(str(product) for product in prices["product"].unique()))
+
+    mt_by_ts: Dict[int, Dict[str, List[TradeTemplate]]] = {}
+    for rec in market_trades.itertuples(index=False):
+        buyer = getattr(rec, "buyer", None)
+        seller = getattr(rec, "seller", None)
+        trade = TradeTemplate(
+            symbol=str(rec.symbol),
+            price=int(rec.price),
+            quantity=int(rec.quantity),
+            buyer=None if pd.isna(buyer) else str(buyer),
+            seller=None if pd.isna(seller) else str(seller),
+            timestamp=int(rec.timestamp),
+        )
+        by_symbol = mt_by_ts.setdefault(trade.timestamp, {})
+        by_symbol.setdefault(trade.symbol, []).append(trade)
+
+    dataset = PreparedBacktestDataset(
+        prices_path=prices_path,
+        trades_path=trades_path,
+        products=products,
+        timestamp_groups=tuple(timestamp_groups),
+        market_trades_by_ts={
+            ts: {symbol: tuple(trades) for symbol, trades in by_symbol.items()}
+            for ts, by_symbol in mt_by_ts.items()
+        },
+    )
+
+    if use_cache:
+        _PREPARED_DATASET_CACHE[cache_key] = dataset
+
+    return dataset
 
 
 def orders_respect_limit(position_before: int, orders: List[Order], limit: int) -> bool:
@@ -363,27 +509,20 @@ def run_backtest_single_dataset(
     trades_path: Path,
     TraderClass,
     round_no: int,
+    *,
+    prepared_dataset: PreparedBacktestDataset | None = None,
+    use_dataset_cache: bool = True,
+    collect_equity: bool = True,
+    collect_fills: bool = True,
 ):
-    prices = read_market_csv(prices_path).sort_values(["timestamp", "product"]).reset_index(drop=True)
-    market_trades = read_market_csv(trades_path).sort_values(["timestamp", "symbol"]).reset_index(drop=True)
+    dataset = prepared_dataset or prepare_backtest_dataset(
+        prices_path,
+        trades_path,
+        use_cache=use_dataset_cache,
+    )
 
     trader = TraderClass()
-
-    timestamp_groups = []
-    current_ts = None
-    current_records = []
-    for rec in prices.itertuples(index=False):
-        ts = int(rec.timestamp)
-        if current_ts is None:
-            current_ts = ts
-        elif ts != current_ts:
-            timestamp_groups.append((current_ts, current_records))
-            current_ts = ts
-            current_records = []
-        current_records.append(rec)
-    if current_ts is not None:
-        timestamp_groups.append((current_ts, current_records))
-    products = sorted(prices["product"].unique())
+    products = list(dataset.products)
     limits = resolve_shared_limits_for_trader(trader, round_no, products)
 
     positions = {p: 0 for p in products}
@@ -395,30 +534,25 @@ def run_backtest_single_dataset(
     # We expose only fills from the previous tick.
     own_trades_last_tick = defaultdict(list)
 
-    equity_rows = []
-    fill_rows = []
+    equity_rows = [] if collect_equity else None
+    fill_rows = [] if collect_fills else None
+    total_fill_count = 0
+    final_total_equity = 0.0
+    final_equity_by_product = {product: 0.0 for product in products}
 
-    mt_by_ts = defaultdict(lambda: defaultdict(list))
-    for rec in market_trades.itertuples(index=False):
-        buyer = getattr(rec, "buyer", None)
-        seller = getattr(rec, "seller", None)
-        trade = Trade(
-            symbol=rec.symbol,
-            price=int(rec.price),
-            quantity=int(rec.quantity),
-            buyer=None if pd.isna(buyer) else str(buyer),
-            seller=None if pd.isna(seller) else str(seller),
-            timestamp=int(rec.timestamp),
-        )
-        mt_by_ts[int(rec.timestamp)][rec.symbol].append(trade)
-
-    for ts, records in timestamp_groups:
+    for ts, snapshots in dataset.timestamp_groups:
         order_depths = {}
         mid_prices = {}
-        for rec in records:
-            product = rec.product
-            order_depths[product] = build_order_depth_from_record(rec)
-            mid_prices[product] = get_mid_from_record(rec)
+        for snapshot in snapshots:
+            product = snapshot.product
+            order_depths[product] = snapshot.to_order_depth()
+            mid_prices[product] = snapshot.mid_price
+
+        market_trade_templates = dataset.market_trades_by_ts.get(ts, {})
+        market_trades = {
+            product: [template.to_trade() for template in market_trade_templates.get(product, ())]
+            for product in products
+        }
 
         state = TradingState(
             traderData=trader_data,
@@ -426,7 +560,7 @@ def run_backtest_single_dataset(
             listings={},
             order_depths=order_depths,
             own_trades={p: list(own_trades_last_tick[p]) for p in products},
-            market_trades={p: list(mt_by_ts[ts].get(p, [])) for p in products},
+            market_trades=market_trades,
             position=dict(positions),
             observations={},
         )
@@ -444,7 +578,7 @@ def run_backtest_single_dataset(
                 symbol=product,
                 orders=orders,
                 book=order_depths[product],
-                market_trades_for_symbol=mt_by_ts[ts].get(product, []),
+                market_trades_for_symbol=market_trades[product],
                 position_before=positions[product],
                 position_limit=limits[product],
             )
@@ -453,6 +587,7 @@ def run_backtest_single_dataset(
 
             for fill in fills:
                 ts_fill_count += 1
+                total_fill_count += 1
 
                 # quantity stays positive; side is encoded by buyer/seller.
                 trade_obj = Trade(
@@ -465,17 +600,18 @@ def run_backtest_single_dataset(
                 )
                 own_trades_next_tick[product].append(trade_obj)
 
-                fill_rows.append(
-                    {
-                        "timestamp": int(ts),
-                        **fill,
-                        "position_after": positions[product],
-                        "cash_after_symbol": cash[product],
-                    }
-                )
+                if collect_fills:
+                    fill_rows.append(
+                        {
+                            "timestamp": int(ts),
+                            **fill,
+                            "position_after": positions[product],
+                            "cash_after_symbol": cash[product],
+                        }
+                    )
 
         total_equity = 0.0
-        row = {"timestamp": int(ts), "fills_this_tick": ts_fill_count}
+        row = {"timestamp": int(ts), "fills_this_tick": ts_fill_count} if collect_equity else None
         for product in products:
             raw_mid = mid_prices[product]
             # Forward-fill: keep last finite, positive mid for equity marking.
@@ -485,27 +621,32 @@ def run_backtest_single_dataset(
                 last_valid_mid[product] = raw_mid
             mark_mid = last_valid_mid.get(product, raw_mid)
             mtm = cash[product] + positions[product] * mark_mid
-            row[f"position_{product}"] = positions[product]
-            row[f"cash_{product}"] = cash[product]
-            row[f"mid_{product}"] = mark_mid
-            row[f"equity_{product}"] = mtm
+            final_equity_by_product[product] = mtm
+            if collect_equity:
+                row[f"position_{product}"] = positions[product]
+                row[f"cash_{product}"] = cash[product]
+                row[f"mid_{product}"] = mark_mid
+                row[f"equity_{product}"] = mtm
             total_equity += mtm
-        row["total_equity"] = total_equity
-        equity_rows.append(row)
+        final_total_equity = total_equity
+        if collect_equity:
+            row["total_equity"] = total_equity
+            equity_rows.append(row)
 
         own_trades_last_tick = own_trades_next_tick
 
-    equity_df = pd.DataFrame(equity_rows)
-    fills_df = pd.DataFrame(fill_rows)
+    equity_df = pd.DataFrame(equity_rows) if collect_equity else pd.DataFrame()
+    fills_df = pd.DataFrame(fill_rows) if collect_fills else pd.DataFrame()
     summary = {
-        "prices_file": str(prices_path),
-        "trades_file": str(trades_path),
-        "num_timestamps": int(len(timestamp_groups)),
+        "prices_file": str(dataset.prices_path),
+        "trades_file": str(dataset.trades_path),
+        "num_timestamps": int(len(dataset.timestamp_groups)),
         "products": products,
         "final_positions": positions,
         "final_cash": cash,
-        "final_total_equity": float(equity_df.iloc[-1]["total_equity"] if len(equity_df) else 0.0),
-        "num_fills": int(len(fills_df)),
+        "final_equity_by_product": final_equity_by_product,
+        "final_total_equity": float(final_total_equity),
+        "num_fills": int(total_fill_count),
         "position_limits": limits,
     }
     return summary, equity_df, fills_df

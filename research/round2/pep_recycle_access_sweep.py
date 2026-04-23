@@ -28,7 +28,12 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backtester.backtester import load_trader_class, run_backtest_single_dataset  # noqa: E402
+from backtester.backtester import (  # noqa: E402
+    PreparedBacktestDataset,
+    load_trader_class,
+    prepare_backtest_dataset,
+    run_backtest_single_dataset,
+)
 from research.round2.market_access_synth import (  # noqa: E402
     DayPair,
     available_days,
@@ -123,6 +128,21 @@ def make_variant_class(base_class, variant: Variant):
     return type(f"Trader_{variant.name}", (base_class,), attrs)
 
 
+def prepare_day_datasets(
+    data_root: Path,
+    round_id: int,
+    days: Iterable[int],
+) -> dict[int, PreparedBacktestDataset]:
+    return {
+        int(day): prepare_backtest_dataset(
+            prices_path(data_root, round_id, int(day)),
+            trades_path(data_root, round_id, int(day)),
+            use_cache=False,
+        )
+        for day in days
+    }
+
+
 def max_recycled_after_full(equity_df: pd.DataFrame) -> int | None:
     col = f"position_{PEP_PRODUCT}"
     if col not in equity_df:
@@ -169,14 +189,14 @@ def fill_stats(fills_df: pd.DataFrame, product: str) -> dict[str, int]:
 def backtest_variant_root(
     *,
     data_root: Path,
-    bot_path: Path,
+    base_class,
     round_id: int,
     days: Iterable[int],
     view: str,
     seed: int,
     variant: Variant,
+    prepared_datasets: dict[int, PreparedBacktestDataset] | None = None,
 ) -> tuple[dict, list[dict]]:
-    base_class = load_trader_class(bot_path)
     trader_class = make_variant_class(base_class, variant)
     day_rows = []
     total_equity = 0.0
@@ -186,11 +206,13 @@ def backtest_variant_root(
     pep_fills = pep_buy_qty = pep_sell_qty = 0
 
     for day in days:
+        prepared_dataset = prepared_datasets.get(int(day)) if prepared_datasets is not None else None
         summary, equity_df, fills_df = run_backtest_single_dataset(
             prices_path=prices_path(data_root, round_id, day),
             trades_path=trades_path(data_root, round_id, day),
             TraderClass=trader_class,
             round_no=round_id,
+            prepared_dataset=prepared_dataset,
         )
         final_row = equity_df.iloc[-1] if len(equity_df) else {}
         day_total = float(summary["final_total_equity"])
@@ -275,17 +297,20 @@ def run_reduced_seed(payload: dict) -> dict:
             views=("reduced",),
         )
 
+        base_class = load_trader_class(Path(payload["bot"]))
+        prepared_datasets = prepare_day_datasets(reduced_root, int(payload["main_round"]), main_days)
         result_rows = []
         day_rows = []
         for variant in variants:
             row, rows = backtest_variant_root(
                 data_root=reduced_root,
-                bot_path=Path(payload["bot"]),
+                base_class=base_class,
                 round_id=int(payload["main_round"]),
                 days=main_days,
                 view="reduced",
                 seed=seed,
                 variant=variant,
+                prepared_datasets=prepared_datasets,
             )
             result_rows.append(row)
             day_rows.extend(rows)
@@ -536,17 +561,20 @@ def main() -> None:
             views=("full",),
         )
         synth_stats.extend(full_stats)
+        full_base_class = load_trader_class(args.bot)
+        full_datasets = prepare_day_datasets(full_root, args.main_round, main_days)
 
         print("  evaluating full-view variants...", flush=True)
         for variant in variants:
             row, rows = backtest_variant_root(
                 data_root=full_root,
-                bot_path=args.bot,
+                base_class=full_base_class,
                 round_id=args.main_round,
                 days=main_days,
                 view="full",
                 seed=args.seed_start,
                 variant=variant,
+                prepared_datasets=full_datasets,
             )
             result_rows.append(row)
             day_rows.extend(rows)
