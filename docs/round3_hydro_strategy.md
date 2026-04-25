@@ -16,49 +16,66 @@ The useful alpha is price location:
 
 The small bid/ask volume signal was interesting in the notebook diagnostics, but when tested as an inventory alpha it did not improve the strategy. It is not promoted into the final HYDRO bot.
 
-## Final Strategy
+## Final Selected Strategy
 
-The promoted HYDRO strategy is the linear inventory bot:
+The selected final HYDRO strategy is the tuned erf inventory bot, without the rolling-z overlay and without the recycle band:
 
-- standalone HYDRO bot: `rounds/round_3/hydro_linear_inventory_mm.py`
-- full round bot using this HYDRO logic plus the existing voucher market-making: `rounds/round_3/bot_hydro_linear_inventory.py`
+- standalone HYDRO bot: `rounds/round_3/hydro_erf_inventory_mm.py`
 
-The strategy maps current mid price to a target inventory using a piecewise-linear curve:
+The earlier full-round wrappers and voucher/non-HYDRO market-making experiments are archived because they were early-stage placeholders, not developed strategies. The recycle-band variant produced higher historical backtest PnL, but we are not selecting it for submission because the later small-signal/recycle EV checks made that gain look fragile and likely overfit.
 
-| Mid price | Target inventory |
-| ---: | ---: |
-| 9942 | +200 |
-| 9966 | +120 |
-| 9994 | 0 |
-| 10006 | -120 |
-| 10046 | -200 |
+The slow inventory target is an erf-shaped version of the empirical CDF idea:
 
-Between these anchor points, the target inventory is linearly interpolated. Outside the tail anchors, the target is clipped to `+200` or `-200`.
+```text
+erf_target = clip(round(-400 * erf((mid - 9997) / 32)), -200, 200)
+```
+
+This is smoother than the earlier linear branch curve and naturally saturates in the tails. The sign convention is:
+
+- low mid price -> positive target inventory
+- high mid price -> negative target inventory
+- center around `9997` -> near flat
+
+The rolling-z overlay was tested before the final execution retune, but it is not included in the final file. The lift was tiny compared with the added moving state:
+
+```text
+HYDRO-only tuned erf baseline:       154,804  (before final execution retune)
+HYDRO-only erf + z overlay:          154,860
+
+Full bot tuned erf baseline:         176,260.5  (archived wrapper)
+Full bot erf + z overlay:            176,316.5
+```
 
 ## Execution Logic
 
 Every tick:
 
 1. Compute BBO mid from best bid and best ask.
-2. Update an EWM fair price with span `30`.
-3. Convert current mid price into target inventory using the linear curve.
-4. If the touch is already attractive and current inventory is far enough from target, cross a small amount.
-5. Place passive bid/ask quotes around the EWM fair price, shifted toward the target inventory.
+2. Update an EWM fair price with span `15`.
+3. Convert current mid price into target inventory using the erf curve.
+4. Smooth the actual execution target so inventory does not jump too violently.
+5. If the touch is already attractive and current inventory is far enough from target, cross a small amount.
+6. Place passive bid/ask quotes around the EWM fair price, shifted toward the target inventory.
 
 Key parameters:
 
 ```text
-HYDR_FAIR_SPAN = 30
-HYDR_QUOTE_WIDTH = 9.0
+HYDR_FAIR_SPAN = 15
+HYDR_QUOTE_WIDTH = 7.0
 HYDR_ORDER_SIZE = 10
-HYDR_ACTIVE_LIMIT = 200
-HYDR_TARGET_SKEW = 0.04
+HYDR_POSITION_LIMIT = 200
+HYDR_TARGET_SKEW = 0.03
 HYDR_MAX_TARGET_SHIFT = 12.0
 
-HYDR_LINEAR_TAKE_LOW_PRICE = 9954.0
-HYDR_LINEAR_TAKE_HIGH_PRICE = 10013.0
-HYDR_LINEAR_TAKE_SIZE = 15
-HYDR_LINEAR_TAKE_TARGET_GAP = 30
+HYDR_ERF_CENTER = 9997.0
+HYDR_ERF_WIDTH = 32.0
+HYDR_ERF_TARGET_SCALE = 400
+HYDR_ERF_TAIL_ABS = 0.95
+
+HYDR_TAKE_LOW_PRICE = 9948.0
+HYDR_TAKE_HIGH_PRICE = 10018.0
+HYDR_TAKE_SIZE = 10
+HYDR_TAKE_TARGET_GAP = 20
 ```
 
 The quote shift is:
@@ -99,7 +116,7 @@ This confirmed the tail/extreme region was the right place to focus.
 
 ### Linear Inventory Bot
 
-The linear inventory bot made the regime logic smoother and used the full inventory range directly. It was selected by sweeping on days 0 and 1 only, then checking day 2 as proof.
+The linear inventory bot made the regime logic smoother and used the full inventory range directly. It was selected at that stage by sweeping on days 0 and 1 only, then checking day 2 as proof. It was later superseded by the CDF/erf inventory curve, but it remains an important baseline.
 
 HYDRO-only result:
 
@@ -141,7 +158,160 @@ p=0.40  train=81,777  proof=41,143  total=122,920
 p=0.50  train=77,758  proof=38,085  total=115,843
 ```
 
-Conclusion: the directional signal dilutes the stronger extremal price alpha. Best `p` is `0`, so the promoted bot is pure linear inventory.
+Conclusion: the directional signal dilutes the stronger extremal price alpha. Best `p` is `0`, so the promoted bot at that stage was pure linear inventory.
+
+### CDF And Tuned Erf Inventory
+
+The empirical CDF plots suggested that HYDRO inventory should be a smooth monotone function of price location rather than a hard two-branch label. The CDF bot improved over the linear bot by mapping percentile directly into inventory.
+
+We then replaced the table/empirical CDF with a parametric erf curve:
+
+```text
+target_inventory = clip(round(-scale * erf((mid - center) / width)), -200, 200)
+```
+
+Best tested curve parameters:
+
+```text
+HYDR_QUOTE_WIDTH = 7.0
+HYDR_ERF_CENTER = 9997.0
+HYDR_ERF_WIDTH = 32.0
+HYDR_ERF_TARGET_SCALE = 400
+```
+
+After the final execution retune, the selected parameters are:
+
+```text
+HYDR_FAIR_SPAN = 15
+HYDR_TARGET_SKEW = 0.03
+HYDR_ERF_TAIL_ABS = 0.95
+HYDR_TAKE_LOW_PRICE = 9948.0
+HYDR_TAKE_HIGH_PRICE = 10018.0
+HYDR_TAKE_SIZE = 10
+HYDR_TAKE_TARGET_GAP = 20
+```
+
+The curve itself stayed stable; most of the improvement came from faster fair-price smoothing and more selective active tail-taking.
+
+HYDRO-only tuned erf result:
+
+```text
+Day 0: 61,019
+Day 1: 51,638
+Day 2: 61,298
+Total: 173,955
+```
+
+Previous HYDRO-only erf baseline before the execution retune:
+
+```text
+Day 0: 53,266
+Day 1: 44,141
+Day 2: 57,397
+Total: 154,804
+```
+
+Previous full round tuned erf result from the archived wrapper:
+
+```text
+Day 0: 59,797.5
+Day 1: 51,601.0
+Day 2: 64,862.0
+Total: 176,260.5
+```
+
+This is the core current HYDRO alpha and the selected final strategy.
+
+### Erf Plus Rolling-Z Overlay
+
+We tested adding a local rolling-z outlier overlay on top of the tuned erf target. The z-score uses the current BBO mid against the previous rolling mean/variance, then updates the rolling state after the signal is formed.
+
+Best tested overlay:
+
+```text
+HYDR_Z_SPAN = 120
+HYDR_Z_WARMUP_TICKS = 20
+HYDR_Z_ENTRY = 0.75
+HYDR_Z_MAX_ABS = 2.5
+HYDR_Z_MIN_STD = 1.0
+HYDR_Z_TARGET_PER_Z = 10.0
+HYDR_Z_MAX_OVERLAY = 20
+```
+
+HYDRO-only erf + z result:
+
+```text
+Day 0: 53,327
+Day 1: 44,141
+Day 2: 57,392
+Total: 154,860
+```
+
+Full round erf + z result from the archived wrapper:
+
+```text
+Day 0: 59,858.5
+Day 1: 51,601.0
+Day 2: 64,857.0
+Total: 176,316.5
+```
+
+Conclusion: this was a small positive historical refinement, but the lift is only about `+56` over tuned erf. To keep the selected submission clean, the final bot uses erf only.
+
+### Erf Plus Z Plus Recycle Band
+
+The final high-frequency experiment was to keep the erf+z inventory target on current mid, but add a rolling-fair recycle rule. This is different from the failed smooth rolling-mid target test: rolling fair does not replace the slow inventory curve. It only decides whether the current touch is locally cheap/rich enough to cross a small amount.
+
+Best tested recycle parameters:
+
+```text
+HYDR_RECYCLE_BAND = 8.0
+HYDR_RECYCLE_SIZE = 15
+HYDR_RECYCLE_TARGET_ROOM = 10
+```
+
+HYDRO-only erf + z + recycle result:
+
+```text
+Day 0: 54,664
+Day 1: 44,978
+Day 2: 57,056
+Total: 156,698
+```
+
+Full round erf + z + recycle result:
+
+```text
+Day 0: 61,195.5
+Day 1: 52,438.0
+Day 2: 64,521.0
+Total: 178,154.5
+```
+
+This was the best historical backtest PnL we found, but it is not selected for final submission. The recycle sweep had train-only overfit variants, and the follow-up event-study showed that small bid/ask directional information is positive on mid but negative after executable BBO entry/exit. Because the recycle improvement is a small high-frequency crossing edge, we are treating it as suspicious and archiving this bot rather than submitting it.
+
+Archived files:
+
+```text
+rounds/round_3/archived/hydro_erf_z_recycle_mm.py
+rounds/round_3/archived/bot_hydro_erf_z_recycle.py
+```
+
+### Smooth Rolling-Mid Inventory Target
+
+We tested replacing the current-mid input to the tuned erf inventory curve with an EWM-smoothed mid, while still using live BBO for execution. The intent was to harvest more local fluctuation by making the inventory target less jittery.
+
+This was suboptimal. Smoothing the inventory target created too much lag around mode/branch moves:
+
+```text
+HYDRO-only tuned erf baseline:          154,804  (before final execution retune)
+HYDRO-only smooth rolling-mid target:   154,631
+
+Full bot tuned erf baseline:            176,260.5  (archived wrapper)
+Full bot smooth rolling-mid target:     176,087.5
+```
+
+The `span=1` control, which is effectively the current mid again, ranked best in the sweep. Conclusion: rolling mid may still be useful as an execution/recycle fair anchor, but it should not replace current mid as the input to the slow inventory curve.
 
 ## Current Conclusion
 
@@ -149,19 +319,22 @@ The HYDRO edge is not mainly a microstructure edge. It is a price-region / distr
 
 The final strategy should:
 
-- use price location to determine inventory
+- use the tuned erf price-location curve to determine inventory
 - use EWM only as a quote center
 - cross only when price is already attractive and we are far from target
 - ignore the small bid/ask directional signal as an alpha
+- avoid the recycle-band variant for final submission because its gain is likely overfit
+- avoid replacing current mid with a smoothed rolling mid for the inventory curve
+- avoid the rolling-z overlay in the final file because the improvement is too small to justify the extra state
 
 For current testing, use:
 
 ```text
-rounds/round_3/hydro_linear_inventory_mm.py
+rounds/round_3/hydro_erf_inventory_mm.py
 ```
 
-For full round comparison with vouchers included, use:
+The old full-round wrapper with voucher placeholders is archived here:
 
 ```text
-rounds/round_3/bot_hydro_linear_inventory.py
+rounds/round_3/archived/bot_hydro_erf_inventory.py
 ```
