@@ -1,0 +1,378 @@
+import json
+import math
+from typing import Dict, List, Optional, Tuple
+
+from datamodel import Order, OrderDepth, TradingState
+
+
+class Trader:
+    UNDERLYING = "VELVETFRUIT_EXTRACT"
+    # Treat VEV_4500 as a marginal ATM packet for theory-style handling later.
+    # The inventory-aware MM layer only works VELV + the deeper ITM VEV_4000.
+    ITM_PRODUCTS = ("VEV_4000",)
+    POSITION_LIMITS = {
+        "HYDROGEL_PACK": 200,
+        "VELVETFRUIT_EXTRACT": 200,
+        "VEV_4000": 300,
+        "VEV_4500": 300,
+        "VEV_5000": 300,
+        "VEV_5100": 300,
+        "VEV_5200": 300,
+        "VEV_5300": 300,
+        "VEV_5400": 300,
+        "VEV_5500": 300,
+        "VEV_6000": 300,
+        "VEV_6500": 300,
+    }
+    STRIKES = {
+        "VEV_4000": 4000,
+    }
+
+    VELV_FAIR_SPAN = 12
+    VELV_QUOTE_WIDTH = 2.5
+    VELV_ORDER_SIZE = 10
+    VELV_ACTIVE_LIMIT = 160
+    VELV_TARGET_SKEW = 0.03
+    VELV_MAX_TARGET_SHIFT = 10.0
+    VELV_TAKE_EDGE = 0.5
+    VELV_TAKE_SIZE = 10
+    VELV_TAKE_TARGET_GAP = 20
+    VELV_ERF_CENTER = 5256.0
+    VELV_ERF_WIDTH = 36.0
+    VELV_ERF_TARGET_SCALE = 140
+    VELV_ERF_TAIL_ABS = 0.95
+    VELV_NORMAL_MAX_STEP = 20
+    VELV_TAIL_MAX_STEP = 40
+    VELV_OVER_LIMIT_UNWIND_STEP = 30
+
+    ITM_FAIR_SPAN = 20
+    ITM_QUOTE_WIDTH = 9.0
+    ITM_ORDER_SIZE = 5
+    ITM_ACTIVE_LIMIT = 100
+    ITM_TARGET_SKEW = 0.06
+    ITM_MAX_TARGET_SHIFT = 12.0
+    ITM_TAKE_EDGE = 0.5
+    ITM_TAKE_SIZE = 5
+    ITM_TAKE_TARGET_GAP = 10
+    ITM_TV_CENTER = 0.25
+    ITM_TV_WIDTH = 0.40
+    ITM_TV_TARGET_SCALE = 120
+    ITM_TV_TAIL_ABS = 0.85
+    ITM_NORMAL_MAX_STEP = 10
+    ITM_TAIL_MAX_STEP = 20
+    ITM_OVER_LIMIT_UNWIND_STEP = 15
+
+    def __init__(self):
+        self._velv_alpha = 2.0 / (float(self.VELV_FAIR_SPAN) + 1.0)
+        self._itm_alpha = 2.0 / (float(self.ITM_FAIR_SPAN) + 1.0)
+
+    def run(self, state: TradingState):
+        trader_data = self._read_trader_data(state.traderData)
+        result: Dict[str, List[Order]] = {product: [] for product in state.order_depths}
+
+        spot_depth = state.order_depths.get(self.UNDERLYING)
+        spot_position = int(state.position.get(self.UNDERLYING, 0))
+        if spot_depth is not None:
+            orders, signal_fair, spot_mid = self._trade_underlying(
+                order_depth=spot_depth,
+                position=spot_position,
+                previous_signal_fair=trader_data.get("velv_fair"),
+            )
+            result[self.UNDERLYING] = orders
+            if signal_fair is not None:
+                trader_data["velv_fair"] = signal_fair
+        else:
+            spot_mid = None
+
+        if spot_mid is not None:
+            for product in self.ITM_PRODUCTS:
+                order_depth = state.order_depths.get(product)
+                if order_depth is None:
+                    continue
+                orders, signal_fair = self._trade_itm(
+                    product=product,
+                    order_depth=order_depth,
+                    spot_mid=spot_mid,
+                    position=int(state.position.get(product, 0)),
+                    previous_signal_fair=trader_data.get(f"tv_fair_{product}"),
+                )
+                result[product] = orders
+                if signal_fair is not None:
+                    trader_data[f"tv_fair_{product}"] = signal_fair
+
+        return result, 0, self._write_trader_data(trader_data)
+
+    def _trade_underlying(
+        self,
+        order_depth: OrderDepth,
+        position: int,
+        previous_signal_fair: Optional[float],
+    ) -> Tuple[List[Order], Optional[float], Optional[float]]:
+        quote = self._quote(order_depth)
+        if quote is None:
+            return [], previous_signal_fair, None
+
+        _, _, spot_mid = quote
+        orders, signal_fair = self._trade_erf_mm(
+            product=self.UNDERLYING,
+            order_depth=order_depth,
+            position=position,
+            previous_signal_fair=previous_signal_fair,
+            signal_value=spot_mid,
+            quote_offset=0.0,
+            alpha=self._velv_alpha,
+            active_limit=int(self.VELV_ACTIVE_LIMIT),
+            quote_width=float(self.VELV_QUOTE_WIDTH),
+            order_size=int(self.VELV_ORDER_SIZE),
+            target_skew=float(self.VELV_TARGET_SKEW),
+            max_target_shift=float(self.VELV_MAX_TARGET_SHIFT),
+            take_edge=float(self.VELV_TAKE_EDGE),
+            take_size=int(self.VELV_TAKE_SIZE),
+            take_gap=int(self.VELV_TAKE_TARGET_GAP),
+            erf_center=float(self.VELV_ERF_CENTER),
+            erf_width=float(self.VELV_ERF_WIDTH),
+            erf_target_scale=int(self.VELV_ERF_TARGET_SCALE),
+            erf_tail_abs=float(self.VELV_ERF_TAIL_ABS),
+            normal_max_step=int(self.VELV_NORMAL_MAX_STEP),
+            tail_max_step=int(self.VELV_TAIL_MAX_STEP),
+            over_limit_unwind_step=int(self.VELV_OVER_LIMIT_UNWIND_STEP),
+        )
+        return orders, signal_fair, spot_mid
+
+    def _trade_itm(
+        self,
+        product: str,
+        order_depth: OrderDepth,
+        spot_mid: float,
+        position: int,
+        previous_signal_fair: Optional[float],
+    ) -> Tuple[List[Order], Optional[float]]:
+        quote = self._quote(order_depth)
+        if quote is None:
+            return [], previous_signal_fair
+
+        strike = int(self.STRIKES[product])
+        intrinsic = max(0.0, float(spot_mid) - float(strike))
+        option_mid = quote[2]
+        time_value = option_mid - intrinsic
+        orders, signal_fair = self._trade_erf_mm(
+            product=product,
+            order_depth=order_depth,
+            position=position,
+            previous_signal_fair=previous_signal_fair,
+            signal_value=time_value,
+            quote_offset=intrinsic,
+            alpha=self._itm_alpha,
+            active_limit=int(self.ITM_ACTIVE_LIMIT),
+            quote_width=float(self.ITM_QUOTE_WIDTH),
+            order_size=int(self.ITM_ORDER_SIZE),
+            target_skew=float(self.ITM_TARGET_SKEW),
+            max_target_shift=float(self.ITM_MAX_TARGET_SHIFT),
+            take_edge=float(self.ITM_TAKE_EDGE),
+            take_size=int(self.ITM_TAKE_SIZE),
+            take_gap=int(self.ITM_TAKE_TARGET_GAP),
+            erf_center=float(self.ITM_TV_CENTER),
+            erf_width=float(self.ITM_TV_WIDTH),
+            erf_target_scale=int(self.ITM_TV_TARGET_SCALE),
+            erf_tail_abs=float(self.ITM_TV_TAIL_ABS),
+            normal_max_step=int(self.ITM_NORMAL_MAX_STEP),
+            tail_max_step=int(self.ITM_TAIL_MAX_STEP),
+            over_limit_unwind_step=int(self.ITM_OVER_LIMIT_UNWIND_STEP),
+        )
+        return orders, signal_fair
+
+    def _trade_erf_mm(
+        self,
+        product: str,
+        order_depth: OrderDepth,
+        position: int,
+        previous_signal_fair: Optional[float],
+        signal_value: float,
+        quote_offset: float,
+        alpha: float,
+        active_limit: int,
+        quote_width: float,
+        order_size: int,
+        target_skew: float,
+        max_target_shift: float,
+        take_edge: float,
+        take_size: int,
+        take_gap: int,
+        erf_center: float,
+        erf_width: float,
+        erf_target_scale: int,
+        erf_tail_abs: float,
+        normal_max_step: int,
+        tail_max_step: int,
+        over_limit_unwind_step: int,
+    ) -> Tuple[List[Order], Optional[float]]:
+        if not order_depth.buy_orders or not order_depth.sell_orders:
+            return [], previous_signal_fair
+
+        best_bid = max(order_depth.buy_orders)
+        best_ask = min(order_depth.sell_orders)
+        bid_volume = max(0, int(order_depth.buy_orders[best_bid]))
+        ask_volume = max(0, -int(order_depth.sell_orders[best_ask]))
+
+        if previous_signal_fair is None:
+            signal_fair = float(signal_value)
+        else:
+            signal_fair = alpha * float(signal_value) + (1.0 - alpha) * float(previous_signal_fair)
+
+        fair_price = float(quote_offset) + signal_fair
+        hard_limit = int(self.POSITION_LIMITS[product])
+        working_limit = min(int(active_limit), hard_limit)
+
+        erf_value = self._erf_value(signal_value, erf_center, erf_width)
+        raw_target = int(round(-float(erf_target_scale) * erf_value))
+        raw_target = max(-working_limit, min(working_limit, raw_target))
+
+        is_tail = abs(erf_value) >= float(erf_tail_abs)
+        effective_position = int(position)
+        execution_target = self._smooth_target(
+            position=effective_position,
+            raw_target=raw_target,
+            limit=working_limit,
+            is_tail=is_tail,
+            normal_max_step=normal_max_step,
+            tail_max_step=tail_max_step,
+            over_limit_unwind_step=over_limit_unwind_step,
+        )
+
+        orders: List[Order] = []
+        visible_ask_left = ask_volume
+        visible_bid_left = bid_volume
+
+        buy_gap = execution_target - effective_position
+        if (
+            take_size > 0
+            and buy_gap >= take_gap
+            and best_ask <= fair_price - take_edge
+            and effective_position < working_limit
+        ):
+            quantity = min(visible_ask_left, take_size, buy_gap, working_limit - effective_position)
+            if quantity > 0:
+                orders.append(Order(product, best_ask, quantity))
+                effective_position += quantity
+                visible_ask_left -= quantity
+
+        sell_gap = effective_position - execution_target
+        if (
+            take_size > 0
+            and sell_gap >= take_gap
+            and best_bid >= fair_price + take_edge
+            and effective_position > -working_limit
+        ):
+            quantity = min(visible_bid_left, take_size, sell_gap, working_limit + effective_position)
+            if quantity > 0:
+                orders.append(Order(product, best_bid, -quantity))
+                effective_position -= quantity
+                visible_bid_left -= quantity
+
+        target_gap = effective_position - execution_target
+        target_shift = self._clip(-target_skew * target_gap, -max_target_shift, max_target_shift)
+        reservation_price = fair_price + target_shift
+        bid_price, ask_price = self._passive_quotes(order_depth, reservation_price, quote_width)
+
+        buy_capacity = 0
+        if execution_target >= effective_position:
+            buy_capacity = min(order_size, max(0, working_limit - effective_position))
+        sell_capacity = 0
+        if execution_target <= effective_position:
+            sell_capacity = min(order_size, max(0, working_limit + effective_position))
+
+        if buy_capacity > 0 and bid_price > 0:
+            orders.append(Order(product, bid_price, buy_capacity))
+        if sell_capacity > 0 and ask_price > 0:
+            orders.append(Order(product, ask_price, -sell_capacity))
+
+        return orders, signal_fair
+
+    def _smooth_target(
+        self,
+        position: int,
+        raw_target: int,
+        limit: int,
+        is_tail: bool,
+        normal_max_step: int,
+        tail_max_step: int,
+        over_limit_unwind_step: int,
+    ) -> int:
+        step = int(tail_max_step if is_tail else normal_max_step)
+        if abs(position) > limit:
+            step = max(step, int(over_limit_unwind_step))
+        target = position + int(self._clip(raw_target - position, -step, step))
+        return max(-limit, min(limit, target))
+
+    def _passive_quotes(
+        self,
+        order_depth: OrderDepth,
+        reservation_price: float,
+        quote_width: float,
+    ) -> Tuple[int, int]:
+        best_bid = max(order_depth.buy_orders)
+        best_ask = min(order_depth.sell_orders)
+
+        bid_price = int(math.floor(reservation_price - quote_width))
+        ask_price = int(math.ceil(reservation_price + quote_width))
+
+        bid_price = min(bid_price, best_ask - 1)
+        ask_price = max(ask_price, best_bid + 1)
+
+        if bid_price >= ask_price:
+            mid = 0.5 * (best_bid + best_ask)
+            bid_price = int(math.floor(mid - 1.0))
+            ask_price = int(math.ceil(mid + 1.0))
+
+        return bid_price, ask_price
+
+    def _quote(self, order_depth: Optional[OrderDepth]) -> Optional[Tuple[int, int, float]]:
+        if order_depth is None or not order_depth.buy_orders or not order_depth.sell_orders:
+            return None
+        best_bid = max(order_depth.buy_orders)
+        best_ask = min(order_depth.sell_orders)
+        return best_bid, best_ask, 0.5 * (best_bid + best_ask)
+
+    def _erf_value(self, value: float, center: float, width: float) -> float:
+        width = max(1e-9, float(width))
+        z = (float(value) - float(center)) / width
+        return math.erf(z)
+
+    def _read_trader_data(self, raw: str) -> Dict[str, float]:
+        if not raw:
+            return {}
+        try:
+            parsed = json.loads(raw)
+        except Exception:
+            return {}
+        if not isinstance(parsed, dict):
+            return {}
+
+        compact: Dict[str, float] = {}
+        for key in ("velv_fair", "tv_fair_VEV_4000"):
+            value = parsed.get(key)
+            numeric = self._sanitize_number(value, default=None)
+            if numeric is not None:
+                compact[key] = numeric
+        return compact
+
+    def _write_trader_data(self, trader_data: Dict[str, float]) -> str:
+        compact = {}
+        for key in ("velv_fair", "tv_fair_VEV_4000"):
+            value = trader_data.get(key)
+            numeric = self._sanitize_number(value, default=None)
+            if numeric is not None:
+                compact[key] = round(numeric, 6)
+        return json.dumps(compact, separators=(",", ":"))
+
+    def _sanitize_number(self, value, default):
+        try:
+            numeric = float(value)
+        except Exception:
+            return default
+        if not math.isfinite(numeric):
+            return default
+        return numeric
+
+    def _clip(self, value: float, low: float, high: float) -> float:
+        return max(low, min(high, float(value)))
