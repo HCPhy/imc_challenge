@@ -39,6 +39,8 @@ class BacktestError(RuntimeError):
 class TapeTrade:
     price: int
     quantity: int
+    buyer: str | None = None
+    seller: str | None = None
 
 
 @dataclass(frozen=True)
@@ -343,7 +345,12 @@ def orders_respect_limit(position_before: int, orders: List[Order], limit: int) 
 
 def build_tape_for_symbol(market_trades_for_symbol: List[Trade]) -> List[TapeTrade]:
     return [
-        TapeTrade(price=int(tr.price), quantity=max(0, int(tr.quantity)))
+        TapeTrade(
+            price=int(tr.price),
+            quantity=max(0, int(tr.quantity)),
+            buyer=tr.buyer,
+            seller=tr.seller,
+        )
         for tr in market_trades_for_symbol
         if int(tr.quantity) > 0
     ]
@@ -405,6 +412,7 @@ def execute_orders_for_symbol(
                             "fill_price": ask_price,
                             "quantity": fill_qty,
                             "fill_type": "BOOK",
+                            "counterparty": None,
                         }
                     )
 
@@ -414,7 +422,9 @@ def execute_orders_for_symbol(
             asks = new_asks
 
             # 2) Match leftover against same-timestamp market trades
-            #    at the submitted order price.
+            #    at the submitted order price. For BUYs we step into the
+            #    tape buyer's shoes, so the tape `seller` becomes our
+            #    counterparty.
             if remaining > 0:
                 for tr in tape:
                     if remaining <= 0:
@@ -437,6 +447,7 @@ def execute_orders_for_symbol(
                             "fill_price": order_price,
                             "quantity": fill_qty,
                             "fill_type": "TRADE",
+                            "counterparty": tr.seller,
                         }
                     )
 
@@ -466,6 +477,7 @@ def execute_orders_for_symbol(
                             "fill_price": bid_price,
                             "quantity": fill_qty,
                             "fill_type": "BOOK",
+                            "counterparty": None,
                         }
                     )
 
@@ -475,7 +487,9 @@ def execute_orders_for_symbol(
             bids = new_bids
 
             # 2) Match leftover against same-timestamp market trades
-            #    at the submitted order price.
+            #    at the submitted order price. For SELLs we step into
+            #    the tape seller's shoes, so the tape `buyer` becomes
+            #    our counterparty.
             if remaining > 0:
                 for tr in tape:
                     if remaining <= 0:
@@ -498,6 +512,7 @@ def execute_orders_for_symbol(
                             "fill_price": order_price,
                             "quantity": fill_qty,
                             "fill_type": "TRADE",
+                            "counterparty": tr.buyer,
                         }
                     )
 
@@ -590,12 +605,20 @@ def run_backtest_single_dataset(
                 total_fill_count += 1
 
                 # quantity stays positive; side is encoded by buyer/seller.
+                # If we matched against a same-timestamp tape entry we know
+                # the counterparty's name (e.g. "Mark 14"); for anonymous
+                # book fills we fall back to "MARKET".
+                counterparty = fill.get("counterparty") or "MARKET"
+                if fill["side"] == "BUY":
+                    buyer, seller = "SUBMISSION", counterparty
+                else:
+                    buyer, seller = counterparty, "SUBMISSION"
                 trade_obj = Trade(
                     symbol=product,
                     price=int(fill["fill_price"]),
                     quantity=int(fill["quantity"]),
-                    buyer="SUBMISSION" if fill["side"] == "BUY" else "MARKET",
-                    seller="MARKET" if fill["side"] == "BUY" else "SUBMISSION",
+                    buyer=buyer,
+                    seller=seller,
                     timestamp=int(ts),
                 )
                 own_trades_next_tick[product].append(trade_obj)
@@ -719,6 +742,7 @@ def run_many(datasets, bot_path: Path, output_root: Path):
             "Orders first match same-timestamp visible order depth.",
             "Remaining quantity can match same-timestamp market trades at the submitted order price.",
             "own_trades only contains fills from the previous tick.",
+            "Tape-matched fills carry the real counterparty name (round 4+); book fills use 'MARKET'.",
             "PnL is still marked to historical mid-price at each timestamp.",
             "Conversions and later-round special mechanics are not modeled here.",
         ]
@@ -804,6 +828,7 @@ def main():
             "Orders first match same-timestamp visible order depth.",
             "Remaining quantity can match same-timestamp market trades at the submitted order price.",
             "own_trades only contains fills from the previous tick.",
+            "Tape-matched fills carry the real counterparty name (round 4+); book fills use 'MARKET'.",
             "PnL is still marked to historical mid-price at each timestamp.",
             "Conversions and later-round special mechanics are not modeled here.",
         ]

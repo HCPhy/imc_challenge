@@ -12,6 +12,18 @@ HISTORICAL_TTE_DAYS = {
     1: 7.0,
     2: 6.0,
 }
+HISTORICAL_TTE_DAYS_BY_ROUND = {
+    (3, 0): 8.0,
+    (3, 1): 7.0,
+    (3, 2): 6.0,
+    (4, 1): 7.0,
+    (4, 2): 6.0,
+    (4, 3): 5.0,
+}
+LIVE_TTE_DAYS_BY_ROUND = {
+    3: 5.0,
+    4: 4.0,
+}
 LIVE_ROUND3_TTE_DAYS = 5.0
 
 
@@ -24,12 +36,16 @@ def norm_pdf(x: float) -> float:
     return math.exp(-0.5 * x * x) / SQRT_2PI
 
 
-def historical_tte_days(day: int) -> float:
-    return float(HISTORICAL_TTE_DAYS[int(day)])
+def historical_tte_days(day: int, round_id: int = 3) -> float:
+    return float(HISTORICAL_TTE_DAYS_BY_ROUND[(int(round_id), int(day))])
+
+
+def live_round_tte_days(round_id: int) -> float:
+    return float(LIVE_TTE_DAYS_BY_ROUND[int(round_id)])
 
 
 def live_round3_tte_days() -> float:
-    return float(LIVE_ROUND3_TTE_DAYS)
+    return live_round_tte_days(3)
 
 
 def d1_d2(
