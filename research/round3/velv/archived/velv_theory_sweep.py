@@ -62,6 +62,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--top", type=int, default=40)
     parser.add_argument(
+        "--models",
+        type=str,
+        nargs="+",
+        default=None,
+        help=f"Restrict the sweep to a subset of models. Available: {', '.join(MODEL_NAMES)}",
+    )
+    parser.add_argument(
         "--all-butterflies",
         action="store_true",
         help="Sweep every strike triple instead of the default local/equal-gap butterflies.",
@@ -913,7 +920,7 @@ def default_butterflies(all_butterflies: bool) -> list[tuple[int, int, int]]:
     return sorted(triples)
 
 
-def build_variants(all_butterflies: bool, wide_grid: bool) -> pd.DataFrame:
+def build_variants(all_butterflies: bool, wide_grid: bool, models: tuple[str, ...]) -> pd.DataFrame:
     rows = []
     if wide_grid:
         active_limits = (80, 120, 160, 240, 300)
@@ -926,7 +933,7 @@ def build_variants(all_butterflies: bool, wide_grid: bool) -> pd.DataFrame:
         edges = (1.0, 3.0, 5.0, 8.0, 13.0)
         hedge_deadbands = (6.0, 12.0)
 
-    for model in MODEL_NAMES:
+    for model in models:
         for k, strike in enumerate(STRIKES):
             if strike in (4000, 6500):
                 continue
@@ -1476,14 +1483,14 @@ def simulate_butterfly_group(day_data: dict, group: pd.DataFrame) -> tuple[np.nd
     return equity, fills
 
 
-def simulate_day(day_data: dict, variants: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+def simulate_day(day_data: dict, variants: pd.DataFrame, models: tuple[str, ...]) -> tuple[np.ndarray, np.ndarray]:
     family_codes = variants["family"].map({"single": 0, "vertical": 1, "butterfly": 2}).to_numpy(dtype=np.int64)
-    model_codes = variants["model"].map({name: idx for idx, name in enumerate(MODEL_NAMES)}).to_numpy(dtype=np.int64)
+    model_codes = variants["model"].map({name: idx for idx, name in enumerate(models)}).to_numpy(dtype=np.int64)
     fair_models = np.ascontiguousarray(
-        np.stack([day_data["models"][name]["fair"] for name in MODEL_NAMES]).astype(np.float64)
+        np.stack([day_data["models"][name]["fair"] for name in models]).astype(np.float64)
     )
     delta_models = np.ascontiguousarray(
-        np.stack([day_data["models"][name]["delta"] for name in MODEL_NAMES]).astype(np.float64)
+        np.stack([day_data["models"][name]["delta"] for name in models]).astype(np.float64)
     )
     return simulate_variant_grid(
         fair_models,
@@ -1515,18 +1522,32 @@ def main() -> None:
     args = parse_args()
     if int(args.threads) > 0:
         set_num_threads(int(args.threads))
+
+    if args.models is None:
+        selected_models = MODEL_NAMES
+    else:
+        unknown = sorted(set(args.models) - set(MODEL_NAMES))
+        if unknown:
+            raise ValueError(f"Unknown model(s): {unknown}. Available: {MODEL_NAMES}")
+        selected_models = tuple(dict.fromkeys(args.models))
+
     started = time.perf_counter()
-    variants = build_variants(all_butterflies=bool(args.all_butterflies), wide_grid=bool(args.wide_grid))
+    variants = build_variants(
+        all_butterflies=bool(args.all_butterflies),
+        wide_grid=bool(args.wide_grid),
+        models=selected_models,
+    )
     results = variants.copy()
     total_equity = np.zeros(len(variants), dtype=np.float64)
     total_fills = np.zeros(len(variants), dtype=np.int64)
 
     print(f"Variants: {len(variants)}", flush=True)
+    print(f"Models: {selected_models}", flush=True)
     print(f"Numba replay threads: {get_num_threads()}", flush=True)
     for day in (0, 1, 2):
         day_start = time.perf_counter()
         day_data = load_day(day)
-        equity, fills = simulate_day(day_data, variants)
+        equity, fills = simulate_day(day_data, variants, selected_models)
         results[f"day{day}_equity"] = equity
         results[f"day{day}_fills"] = fills
         total_equity += equity

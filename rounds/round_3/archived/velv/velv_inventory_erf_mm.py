@@ -9,7 +9,12 @@ class Trader:
     UNDERLYING = "VELVETFRUIT_EXTRACT"
     # Treat VEV_4500 as a marginal ATM packet for theory-style handling later.
     # The inventory-aware MM layer only works VELV + the deeper ITM VEV_4000.
+    ENABLE_VELV_LAYER = True
+    ENABLE_ITM_LAYER = True
+    ENABLE_4500_TV_LAYER = True
     ITM_PRODUCTS = ("VEV_4000",)
+    MARGINAL_ATM_PRODUCT = "VEV_4500"
+    MARGINAL_ATM_STRIKE = 4500
     POSITION_LIMITS = {
         "HYDROGEL_PACK": 200,
         "VELVETFRUIT_EXTRACT": 200,
@@ -62,6 +67,20 @@ class Trader:
     ITM_TAIL_MAX_STEP = 20
     ITM_OVER_LIMIT_UNWIND_STEP = 15
 
+    # VEV_4500 is better handled as a discrete time-value packet than as a smooth
+    # vol instrument. Keep the fair anchored near small nonnegative time value
+    # and harvest rich/cheap states with modest inventory.
+    TV4500_ALPHA = 0.12
+    TV4500_UPDATE_MIN = 0.0
+    TV4500_UPDATE_MAX = 0.5
+    TV4500_ACTIVE_LIMIT = 100
+    TV4500_ORDER_SIZE = 3
+    TV4500_BUY_EDGE = 0.5
+    TV4500_SELL_EDGE = 0.5
+    TV4500_POSITION_SKEW = 0.0
+    TV4500_UNWIND_SIZE = 0
+    TV4500_UNWIND_EDGE = 0.0
+
     def __init__(self):
         self._velv_alpha = 2.0 / (float(self.VELV_FAIR_SPAN) + 1.0)
         self._itm_alpha = 2.0 / (float(self.ITM_FAIR_SPAN) + 1.0)
@@ -72,7 +91,10 @@ class Trader:
 
         spot_depth = state.order_depths.get(self.UNDERLYING)
         spot_position = int(state.position.get(self.UNDERLYING, 0))
-        if spot_depth is not None:
+        spot_quote = self._quote(spot_depth)
+        spot_mid = None if spot_quote is None else float(spot_quote[2])
+
+        if bool(self.ENABLE_VELV_LAYER) and spot_depth is not None:
             orders, signal_fair, spot_mid = self._trade_underlying(
                 order_depth=spot_depth,
                 position=spot_position,
@@ -81,24 +103,38 @@ class Trader:
             result[self.UNDERLYING] = orders
             if signal_fair is not None:
                 trader_data["velv_fair"] = signal_fair
-        else:
-            spot_mid = None
 
         if spot_mid is not None:
-            for product in self.ITM_PRODUCTS:
-                order_depth = state.order_depths.get(product)
-                if order_depth is None:
-                    continue
-                orders, signal_fair = self._trade_itm(
-                    product=product,
-                    order_depth=order_depth,
-                    spot_mid=spot_mid,
-                    position=int(state.position.get(product, 0)),
-                    previous_signal_fair=trader_data.get(f"tv_fair_{product}"),
-                )
-                result[product] = orders
-                if signal_fair is not None:
-                    trader_data[f"tv_fair_{product}"] = signal_fair
+            if bool(self.ENABLE_ITM_LAYER):
+                for product in self.ITM_PRODUCTS:
+                    order_depth = state.order_depths.get(product)
+                    if order_depth is None:
+                        continue
+                    orders, signal_fair = self._trade_itm(
+                        product=product,
+                        order_depth=order_depth,
+                        spot_mid=spot_mid,
+                        position=int(state.position.get(product, 0)),
+                        previous_signal_fair=trader_data.get(f"tv_fair_{product}"),
+                    )
+                    result[product] = orders
+                    if signal_fair is not None:
+                        trader_data[f"tv_fair_{product}"] = signal_fair
+
+            if bool(self.ENABLE_4500_TV_LAYER):
+                marginal_depth = state.order_depths.get(self.MARGINAL_ATM_PRODUCT)
+                if marginal_depth is not None:
+                    marginal_orders, marginal_fair = self._trade_marginal_atm_packet(
+                        product=str(self.MARGINAL_ATM_PRODUCT),
+                        strike=int(self.MARGINAL_ATM_STRIKE),
+                        order_depth=marginal_depth,
+                        spot_mid=float(spot_mid),
+                        position=int(state.position.get(self.MARGINAL_ATM_PRODUCT, 0)),
+                        previous_signal_fair=trader_data.get(f"tv_fair_{self.MARGINAL_ATM_PRODUCT}"),
+                    )
+                    result[self.MARGINAL_ATM_PRODUCT] = marginal_orders
+                    if marginal_fair is not None:
+                        trader_data[f"tv_fair_{self.MARGINAL_ATM_PRODUCT}"] = marginal_fair
 
         return result, 0, self._write_trader_data(trader_data)
 
@@ -179,6 +215,71 @@ class Trader:
             tail_max_step=int(self.ITM_TAIL_MAX_STEP),
             over_limit_unwind_step=int(self.ITM_OVER_LIMIT_UNWIND_STEP),
         )
+        return orders, signal_fair
+
+    def _trade_marginal_atm_packet(
+        self,
+        product: str,
+        strike: int,
+        order_depth: OrderDepth,
+        spot_mid: float,
+        position: int,
+        previous_signal_fair: Optional[float],
+    ) -> Tuple[List[Order], Optional[float]]:
+        quote = self._quote(order_depth)
+        if quote is None:
+            return [], previous_signal_fair
+
+        best_bid, best_ask, option_mid = quote
+        bid_volume = max(0, int(order_depth.buy_orders.get(best_bid, 0)))
+        ask_volume = max(0, -int(order_depth.sell_orders.get(best_ask, 0)))
+
+        intrinsic = max(0.0, float(spot_mid) - float(strike))
+        raw_time_value = float(option_mid) - intrinsic
+        clipped_update = self._clip(raw_time_value, self.TV4500_UPDATE_MIN, self.TV4500_UPDATE_MAX)
+
+        if previous_signal_fair is None:
+            signal_fair = clipped_update
+        else:
+            signal_fair = (
+                float(self.TV4500_ALPHA) * clipped_update
+                + (1.0 - float(self.TV4500_ALPHA)) * float(previous_signal_fair)
+            )
+
+        fair_price = intrinsic + signal_fair
+        working_limit = min(int(self.TV4500_ACTIVE_LIMIT), int(self.POSITION_LIMITS[product]))
+        effective_position = int(position)
+        adjusted_fair = fair_price - float(self.TV4500_POSITION_SKEW) * float(effective_position)
+
+        orders: List[Order] = []
+
+        if best_ask <= adjusted_fair - float(self.TV4500_BUY_EDGE) and effective_position < working_limit:
+            buy_qty = min(ask_volume, int(self.TV4500_ORDER_SIZE), working_limit - effective_position)
+            if buy_qty > 0:
+                orders.append(Order(product, best_ask, buy_qty))
+                effective_position += buy_qty
+
+        adjusted_fair = fair_price - float(self.TV4500_POSITION_SKEW) * float(effective_position)
+        if best_bid >= adjusted_fair + float(self.TV4500_SELL_EDGE) and effective_position > -working_limit:
+            sell_qty = min(bid_volume, int(self.TV4500_ORDER_SIZE), working_limit + effective_position)
+            if sell_qty > 0:
+                orders.append(Order(product, best_bid, -sell_qty))
+                effective_position -= sell_qty
+
+        # Keep a small resting order in the unwind direction so inventory can
+        # mean-revert without waiting for the full mispricing trigger again.
+        if effective_position > 0:
+            unwind_ask = max(best_bid + 1, int(math.ceil(fair_price + float(self.TV4500_UNWIND_EDGE))))
+            unwind_ask = min(unwind_ask, best_ask)
+            unwind_qty = min(int(self.TV4500_UNWIND_SIZE), effective_position)
+            if unwind_qty > 0 and unwind_ask > 0:
+                orders.append(Order(product, unwind_ask, -unwind_qty))
+        elif effective_position < 0:
+            unwind_bid = min(best_ask - 1, int(math.floor(fair_price - float(self.TV4500_UNWIND_EDGE))))
+            unwind_qty = min(int(self.TV4500_UNWIND_SIZE), -effective_position)
+            if unwind_qty > 0 and unwind_bid > 0:
+                orders.append(Order(product, unwind_bid, unwind_qty))
+
         return orders, signal_fair
 
     def _trade_erf_mm(
@@ -349,7 +450,7 @@ class Trader:
             return {}
 
         compact: Dict[str, float] = {}
-        for key in ("velv_fair", "tv_fair_VEV_4000"):
+        for key in ("velv_fair", "tv_fair_VEV_4000", "tv_fair_VEV_4500"):
             value = parsed.get(key)
             numeric = self._sanitize_number(value, default=None)
             if numeric is not None:
@@ -358,7 +459,7 @@ class Trader:
 
     def _write_trader_data(self, trader_data: Dict[str, float]) -> str:
         compact = {}
-        for key in ("velv_fair", "tv_fair_VEV_4000"):
+        for key in ("velv_fair", "tv_fair_VEV_4000", "tv_fair_VEV_4500"):
             value = trader_data.get(key)
             numeric = self._sanitize_number(value, default=None)
             if numeric is not None:

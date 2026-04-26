@@ -53,6 +53,10 @@ class Trader:
     PAST_BIN_COUNT = 18
     PAST_BIN_MIN_M = -2.40
     PAST_BIN_MAX_M = 2.00
+    ITM_MAX_STRIKE = 4500
+    CORE_MIN_STRIKE = 5000
+    CORE_MAX_STRIKE = 5500
+    TIME_VALUE_ALPHA = 0.08
 
     ACTIVE_VOUCHER_LIMIT = 80
     ACTIVE_UNDERLYING_LIMIT = 185
@@ -203,6 +207,14 @@ class Trader:
             return self._build_smile_valuation(order_depths, trader_data, spot, self._tte_years(), model)
         if model == "past_pchip_bins":
             return self._build_past_pchip_bins_valuation(order_depths, trader_data, spot, self._tte_years())
+        if model == "seg_no_itm_pchip":
+            return self._build_segmented_pchip_valuation(
+                order_depths, trader_data, spot, self._tte_years(), core_only=False
+            )
+        if model == "seg_core_pchip":
+            return self._build_segmented_pchip_valuation(
+                order_depths, trader_data, spot, self._tte_years(), core_only=True
+            )
 
         sigma_est = self._estimate_sigma(order_depths, spot)
         previous_sigma = trader_data.get("velv_sigma")
@@ -307,6 +319,60 @@ class Trader:
         self._update_past_iv_bins(order_depths, trader_data, spot, tte)
         return fair, delta
 
+    def _build_segmented_pchip_valuation(
+        self,
+        order_depths: Dict[str, OrderDepth],
+        trader_data: Dict[str, float],
+        spot: float,
+        tte: float,
+        core_only: bool,
+    ) -> Optional[Tuple[Dict[str, float], Dict[str, float]]]:
+        if tte <= 0.0:
+            return None
+
+        prefix = "segcore" if core_only else "segall"
+        xs, ys = self._segmented_bin_fit_points(trader_data, prefix)
+        fair: Dict[str, float] = {}
+        delta: Dict[str, float] = {}
+
+        for product, strike in self.STRIKES.items():
+            strike_value = float(strike)
+            sigma_key = f"{prefix}_sigma_{product}"
+            previous_sigma = trader_data.get(sigma_key, self.BASE_SIGMA)
+
+            if strike <= int(self.ITM_MAX_STRIKE):
+                intrinsic = max(0.0, float(spot) - strike_value)
+                tv_key = f"{prefix}_tv_{product}"
+                previous_time_value = trader_data.get(tv_key)
+                if previous_time_value is None:
+                    previous_time_value = max(
+                        0.0,
+                        self._bs_call_price(spot, strike_value, tte, self.BASE_SIGMA) - intrinsic,
+                    )
+                fair[product] = intrinsic + float(previous_time_value)
+                delta[product] = 1.0 if float(spot) > strike_value else 0.0
+                trader_data[tv_key] = float(previous_time_value)
+                trader_data[sigma_key] = float(previous_sigma)
+                continue
+
+            if len(xs) >= 3:
+                effective_m = self._effective_moneyness(spot, strike_value, tte)
+                raw_sigma = self._pchip_predict(xs, ys, effective_m)
+            else:
+                raw_sigma = previous_sigma
+            raw_sigma = self._clip(raw_sigma, self.MIN_SIGMA, self.MAX_SIGMA)
+            sigma = (
+                float(self.VOL_ALPHA) * raw_sigma
+                + (1.0 - float(self.VOL_ALPHA)) * float(previous_sigma)
+            )
+            sigma = self._clip(sigma, self.MIN_SIGMA, self.MAX_SIGMA)
+            trader_data[sigma_key] = sigma
+            fair[product] = self._bs_call_price(spot, strike_value, tte, sigma)
+            delta[product] = self._bs_delta(spot, strike_value, tte, sigma)
+
+        self._update_segmented_bins(order_depths, trader_data, spot, tte, prefix, core_only)
+        return fair, delta
+
     def _past_bin_fit_points(self, trader_data: Dict[str, float]) -> Tuple[List[float], List[float]]:
         xs: List[float] = []
         ys: List[float] = []
@@ -316,6 +382,25 @@ class Trader:
                 continue
             x_value = trader_data.get(f"pbin_x_{idx}")
             y_value = trader_data.get(f"pbin_y_{idx}")
+            if x_value is None or y_value is None:
+                continue
+            if math.isfinite(float(x_value)) and math.isfinite(float(y_value)):
+                xs.append(float(x_value))
+                ys.append(float(y_value))
+        paired = sorted(zip(xs, ys), key=lambda item: item[0])
+        if not paired:
+            return [], []
+        return [item[0] for item in paired], [item[1] for item in paired]
+
+    def _segmented_bin_fit_points(self, trader_data: Dict[str, float], prefix: str) -> Tuple[List[float], List[float]]:
+        xs: List[float] = []
+        ys: List[float] = []
+        for idx in range(int(self.PAST_BIN_COUNT)):
+            count = int(trader_data.get(f"{prefix}_count_{idx}", 0.0))
+            if count <= 0:
+                continue
+            x_value = trader_data.get(f"{prefix}_x_{idx}")
+            y_value = trader_data.get(f"{prefix}_y_{idx}")
             if x_value is None or y_value is None:
                 continue
             if math.isfinite(float(x_value)) and math.isfinite(float(y_value)):
@@ -356,6 +441,66 @@ class Trader:
             count_key = f"pbin_count_{idx}"
             x_key = f"pbin_x_{idx}"
             y_key = f"pbin_y_{idx}"
+            old_count = int(trader_data.get(count_key, 0.0))
+            new_count = old_count + 1
+            old_x = float(trader_data.get(x_key, 0.0))
+            old_y = float(trader_data.get(y_key, 0.0))
+            trader_data[count_key] = float(new_count)
+            trader_data[x_key] = old_x + (effective_m - old_x) / float(new_count)
+            trader_data[y_key] = old_y + (sigma - old_y) / float(new_count)
+
+    def _update_segmented_bins(
+        self,
+        order_depths: Dict[str, OrderDepth],
+        trader_data: Dict[str, float],
+        spot: float,
+        tte: float,
+        prefix: str,
+        core_only: bool,
+    ) -> None:
+        bin_count = int(self.PAST_BIN_COUNT)
+        if bin_count <= 0:
+            return
+        width = (float(self.PAST_BIN_MAX_M) - float(self.PAST_BIN_MIN_M)) / float(bin_count)
+        if width <= 0.0:
+            return
+
+        for product, strike in self.STRIKES.items():
+            quote = self._quote(order_depths.get(product))
+            if quote is None:
+                continue
+            _, _, option_mid = quote
+
+            if strike <= int(self.ITM_MAX_STRIKE):
+                intrinsic = max(0.0, float(spot) - float(strike))
+                time_value = float(option_mid) - intrinsic
+                if math.isfinite(time_value):
+                    if time_value < 0.0:
+                        time_value = 0.0
+                    tv_key = f"{prefix}_tv_{product}"
+                    previous_time_value = trader_data.get(tv_key, time_value)
+                    trader_data[tv_key] = (
+                        float(self.TIME_VALUE_ALPHA) * time_value
+                        + (1.0 - float(self.TIME_VALUE_ALPHA)) * float(previous_time_value)
+                    )
+                continue
+
+            if strike < int(self.CORE_MIN_STRIKE):
+                continue
+            if core_only and strike > int(self.CORE_MAX_STRIKE):
+                continue
+
+            sigma = self._implied_vol_call(spot, strike, tte, option_mid)
+            if sigma is None or not math.isfinite(sigma) or sigma <= float(self.IV_FIT_MIN):
+                continue
+            sigma = self._clip(sigma, self.MIN_SIGMA, self.MAX_SIGMA)
+            effective_m = self._effective_moneyness(spot, strike, tte)
+            raw_idx = int(math.floor((effective_m - float(self.PAST_BIN_MIN_M)) / width))
+            idx = max(0, min(bin_count - 1, raw_idx))
+
+            count_key = f"{prefix}_count_{idx}"
+            x_key = f"{prefix}_x_{idx}"
+            y_key = f"{prefix}_y_{idx}"
             old_count = int(trader_data.get(count_key, 0.0))
             new_count = old_count + 1
             old_x = float(trader_data.get(x_key, 0.0))
@@ -929,6 +1074,8 @@ class Trader:
                 or key.startswith("roll_")
                 or key.startswith("past_pchip_")
                 or key.startswith("pbin_")
+                or key.startswith("segcore_")
+                or key.startswith("segall_")
             ):
                 numeric_value = self._sanitize_number(value, default=None)
                 if numeric_value is not None:
@@ -950,10 +1097,12 @@ class Trader:
                 or key.startswith("roll_")
                 or key.startswith("past_pchip_")
                 or key.startswith("pbin_")
+                or key.startswith("segcore_")
+                or key.startswith("segall_")
             ):
                 value = self._sanitize_number(trader_data.get(key), default=None)
                 if value is not None:
-                    if key.startswith("pbin_count_"):
+                    if key.startswith("pbin_count_") or "_count_" in key:
                         compact[key] = int(round(float(value)))
                     else:
                         compact[key] = round(float(value), 6)
