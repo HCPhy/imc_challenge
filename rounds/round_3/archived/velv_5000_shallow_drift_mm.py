@@ -9,7 +9,7 @@ if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
 
 from datamodel import Order, OrderDepth, TradingState
-from inventory_erf_mm_base import BaseTrader
+from rounds.round_3.archived.inventory_erf_mm_base import BaseTrader
 
 
 # Round 3 voucher time-to-expiry is not available in TradingState.

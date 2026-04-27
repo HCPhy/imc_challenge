@@ -1,0 +1,194 @@
+[
+  {
+    "name": "pow1p2_max40_min1",
+    "power": 1.2,
+    "max_size": 40,
+    "min_size": 1,
+    "total": 9196.0,
+    "ok": true
+  },
+  {
+    "name": "pow1p2_max60_min1",
+    "power": 1.2,
+    "max_size": 60,
+    "min_size": 1,
+    "total": 9196.0,
+    "ok": true
+  },
+  {
+    "name": "pow1p2_max80_min1",
+    "power": 1.2,
+    "max_size": 80,
+    "min_size": 1,
+    "total": 9196.0,
+    "ok": true
+  },
+  {
+    "name": "pow1p2_max100_min1",
+    "power": 1.2,
+    "max_size": 100,
+    "min_size": 1,
+    "total": 9196.0,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max40_min1",
+    "power": 0.8,
+    "max_size": 40,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max60_min1",
+    "power": 0.8,
+    "max_size": 60,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max80_min1",
+    "power": 0.8,
+    "max_size": 80,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max100_min1",
+    "power": 0.8,
+    "max_size": 100,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max40_min1",
+    "power": 1.0,
+    "max_size": 40,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max60_min1",
+    "power": 1.0,
+    "max_size": 60,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max80_min1",
+    "power": 1.0,
+    "max_size": 80,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max100_min1",
+    "power": 1.0,
+    "max_size": 100,
+    "min_size": 1,
+    "total": 9138.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p2_max40_min2",
+    "power": 1.2,
+    "max_size": 40,
+    "min_size": 2,
+    "total": 9119.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p2_max60_min2",
+    "power": 1.2,
+    "max_size": 60,
+    "min_size": 2,
+    "total": 9119.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p2_max80_min2",
+    "power": 1.2,
+    "max_size": 80,
+    "min_size": 2,
+    "total": 9119.5,
+    "ok": true
+  },
+  {
+    "name": "pow1p2_max100_min2",
+    "power": 1.2,
+    "max_size": 100,
+    "min_size": 2,
+    "total": 9119.5,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max40_min2",
+    "power": 0.8,
+    "max_size": 40,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max60_min2",
+    "power": 0.8,
+    "max_size": 60,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max80_min2",
+    "power": 0.8,
+    "max_size": 80,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  },
+  {
+    "name": "pow0p8_max100_min2",
+    "power": 0.8,
+    "max_size": 100,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max40_min2",
+    "power": 1.0,
+    "max_size": 40,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max60_min2",
+    "power": 1.0,
+    "max_size": 60,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max80_min2",
+    "power": 1.0,
+    "max_size": 80,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  },
+  {
+    "name": "pow1p0_max100_min2",
+    "power": 1.0,
+    "max_size": 100,
+    "min_size": 2,
+    "total": 9062.0,
+    "ok": true
+  }
+]

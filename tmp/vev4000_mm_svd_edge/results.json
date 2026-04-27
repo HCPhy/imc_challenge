@@ -1,0 +1,56 @@
+[
+  {
+    "fraction": 0.42,
+    "scale": 2.0,
+    "total": 16369.5,
+    "ok": true
+  },
+  {
+    "fraction": 0.4,
+    "scale": 2.0,
+    "total": 16126.0,
+    "ok": true
+  },
+  {
+    "fraction": 0.42,
+    "scale": 1.8,
+    "total": 15861.5,
+    "ok": true
+  },
+  {
+    "fraction": 0.4,
+    "scale": 1.8,
+    "total": 15665.0,
+    "ok": true
+  },
+  {
+    "fraction": 0.38,
+    "scale": 2.0,
+    "total": 15613.0,
+    "ok": true
+  },
+  {
+    "fraction": 0.4,
+    "scale": 1.7,
+    "total": 15574.0,
+    "ok": true
+  },
+  {
+    "fraction": 0.42,
+    "scale": 1.7,
+    "total": 15427.5,
+    "ok": true
+  },
+  {
+    "fraction": 0.38,
+    "scale": 1.8,
+    "total": 15337.0,
+    "ok": true
+  },
+  {
+    "fraction": 0.38,
+    "scale": 1.7,
+    "total": 15176.0,
+    "ok": true
+  }
+]
