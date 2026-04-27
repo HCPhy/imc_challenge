@@ -57,6 +57,20 @@ The `orders` object should be a dictionary keyed by product symbol, where each v
 
 Submission bots are treated as standalone files. Hard-code `POSITION_LIMITS` inside the bot itself and avoid importing `position_limits`; the backtester and smoke checks compare the bot-declared limits against `schemas/position_limits.py`.
 
+If a bot exposes numeric class attributes whose names look like `*TTE*_DAYS`,
+the replay engine will automatically subclass `Trader` per dataset and override
+those tenor fields from the dataset trading day parsed from the CSV filename,
+using exactly:
+
+`TTE_DAYS = 8 - trading_day`
+
+For the VEV vouchers this means:
+
+- `day_0 -> 8d`
+- `day_1 -> 7d`
+- `day_2 -> 6d`
+- `day_3 -> 5d`
+
 ## Input Data
 
 The backtester expects two CSV files per dataset:

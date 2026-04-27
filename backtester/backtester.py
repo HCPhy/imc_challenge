@@ -10,7 +10,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import pandas as pd
 
@@ -112,6 +112,61 @@ def infer_round_number(*paths: Path) -> int | None:
         if round_no is not None:
             return round_no
     return None
+
+
+def extract_day_from_name(path: Path) -> int | None:
+    match = re.search(r"day_(-?\d+)", path.name)
+    if match is None:
+        return None
+    return int(match.group(1))
+
+
+def infer_option_tte_days(*paths: Path) -> float | None:
+    for path in paths:
+        day = extract_day_from_name(path)
+        if day is None:
+            continue
+        tte_days = 8 - day
+        return float(tte_days)
+    return None
+
+
+def _is_tte_config_attr(name: str, value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return "TTE" in name and name.endswith("_DAYS")
+
+
+def build_dataset_trader_class(
+    TraderClass,
+    *,
+    round_no: int,
+    prices_path: Path,
+    trades_path: Path,
+):
+    override_names = tuple(
+        name
+        for name, value in vars(TraderClass).items()
+        if _is_tte_config_attr(name, value)
+    )
+    if not override_names:
+        return TraderClass, None, ()
+
+    tte_days = infer_option_tte_days(prices_path, trades_path)
+    if tte_days is None:
+        raise BacktestError(
+            "Could not infer trading day from dataset filename for trader TTE override. "
+            "Expected prices/trades filenames containing day_<n>."
+        )
+
+    override_attrs = {name: float(tte_days) for name in override_names}
+    dataset_trader_class = type(
+        f"{TraderClass.__name__}BacktestTTE_{round_no}_{int(round(tte_days * 1000))}",
+        (TraderClass,),
+        override_attrs,
+    )
+    dataset_trader_class.__module__ = TraderClass.__module__
+    return dataset_trader_class, float(tte_days), override_names
 
 
 def resolve_shared_limits_for_trader(trader, round_no: int, products: List[str]) -> Dict[str, int]:
@@ -536,7 +591,13 @@ def run_backtest_single_dataset(
         use_cache=use_dataset_cache,
     )
 
-    trader = TraderClass()
+    EffectiveTraderClass, effective_tte_days, tte_override_attrs = build_dataset_trader_class(
+        TraderClass,
+        round_no=round_no,
+        prices_path=dataset.prices_path,
+        trades_path=dataset.trades_path,
+    )
+    trader = EffectiveTraderClass()
     products = list(dataset.products)
     limits = resolve_shared_limits_for_trader(trader, round_no, products)
 
@@ -672,14 +733,17 @@ def run_backtest_single_dataset(
         "num_fills": int(total_fill_count),
         "position_limits": limits,
     }
+    if effective_tte_days is not None and tte_override_attrs:
+        summary["effective_tte_days"] = float(effective_tte_days)
+        summary["trader_tte_override_attrs"] = list(tte_override_attrs)
     return summary, equity_df, fills_df
 
 
 def parse_day_from_name(path: Path) -> int:
-    m = re.search(r"day_(-?\d+)", path.name)
-    if not m:
+    day = extract_day_from_name(path)
+    if day is None:
         return 10**9
-    return int(m.group(1))
+    return day
 
 
 def find_round_datasets(data_root: Path, round_numbers: List[int] | None = None) -> List[Tuple[int, Path, Path]]:
@@ -746,6 +810,11 @@ def run_many(datasets, bot_path: Path, output_root: Path):
             "PnL is still marked to historical mid-price at each timestamp.",
             "Conversions and later-round special mechanics are not modeled here.",
         ]
+        if "effective_tte_days" in summary:
+            summary["notes"].append(
+                "Backtester auto-overrode trader *TTE*_DAYS class attributes "
+                f"to {summary['effective_tte_days']} using the dataset day/round."
+            )
         write_single_run_output(out_dir, summary, equity_df, fills_df)
         aggregate_rows.append(
             {
@@ -832,6 +901,11 @@ def main():
             "PnL is still marked to historical mid-price at each timestamp.",
             "Conversions and later-round special mechanics are not modeled here.",
         ]
+        if "effective_tte_days" in summary:
+            summary["notes"].append(
+                "Backtester auto-overrode trader *TTE*_DAYS class attributes "
+                f"to {summary['effective_tte_days']} using the dataset day/round."
+            )
         write_single_run_output(out_root, summary, equity_df, fills_df)
         print("=== Backtest complete (single dataset) ===")
         print(f"Bot: {summary['bot_file']}")

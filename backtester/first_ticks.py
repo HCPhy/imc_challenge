@@ -19,6 +19,7 @@ if str(SCHEMAS_ROOT) not in sys.path:
 
 from backtester.backtester import (  # noqa: E402
     BacktestError,
+    build_dataset_trader_class,
     build_order_depth,
     execute_orders_for_symbol,
     find_round_datasets,
@@ -168,6 +169,12 @@ def run_first_ticks_for_dataset(
     log_fn: Callable[[str], None] = print,
 ) -> Dict[str, Any]:
     trader_class = load_trader_class(bot_path)
+    trader_class, effective_tte_days, tte_override_attrs = build_dataset_trader_class(
+        trader_class,
+        round_no=round_no,
+        prices_path=prices_path,
+        trades_path=trades_path,
+    )
     trader = trader_class()
 
     prices = read_market_csv(prices_path).sort_values(["timestamp", "product"]).reset_index(drop=True)
@@ -323,6 +330,8 @@ def run_first_ticks_for_dataset(
         "stdout_tail": stdout_tail,
         "stderr_line_count": stderr_line_count,
         "stderr_tail": stderr_tail,
+        "effective_tte_days": effective_tte_days,
+        "trader_tte_override_attrs": list(tte_override_attrs),
     }
 
 

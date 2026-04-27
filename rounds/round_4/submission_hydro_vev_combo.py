@@ -17,7 +17,9 @@ from datamodel import Order, OrderDepth, TradingState
 
 
 class Trader:
-    ROUND4_SUBMISSION_TTE_DAYS = 1.0
+    # Single shared tenor knob for the option-style sleeves. The backtester
+    # can override this per dataset by subclassing Trader.
+    TTE_DAYS = 4.0
 
     POSITION_LIMITS = {
         "HYDROGEL_PACK": 200,
@@ -186,7 +188,6 @@ class Trader:
         "VEV_5400": 5400.0,
         "VEV_5500": 5500.0,
     }
-    VEV_OPTION_TTE_DAYS = ROUND4_SUBMISSION_TTE_DAYS
     VEV_OPTION_IV_MIN_SIGMA = 0.12
     VEV_OPTION_IV_MAX_SIGMA = 5.0
     VEV_OPTION_MIN_TIME_VALUE = 2.0
@@ -321,7 +322,6 @@ class Trader:
     TICK_MM_TAKE_EDGE = 0.5
 
     # Preserve the current VEV_4000 bot's BS drift settings.
-    ITM_BS_TTE_DAYS = ROUND4_SUBMISSION_TTE_DAYS
     ITM_BS_TICKS_PER_DAY = 10000.0
     ITM_BS_DRIFT_ALPHA = 0.35
     ITM_BS_DRIFT_SCALE = 0.10
@@ -343,9 +343,9 @@ class Trader:
         self._tick_tv_alpha = 2.0 / (float(self.TICK_MM_TV_FAIR_SPAN) + 1.0)
         self._vev4000_anomaly_alpha = 2.0 / (float(self.VEV4000_FAIR_SPAN) + 1.0)
 
-        self._vev_option_tte_years = max(float(self.VEV_OPTION_TTE_DAYS) / 365.0, 1e-9)
+        self._vev_option_tte_years = max(float(self.TTE_DAYS) / 365.0, 1e-9)
         self._vev_option_sqrt_tte = math.sqrt(self._vev_option_tte_years)
-        self._itm_bs_tte_years = max(float(self.ITM_BS_TTE_DAYS) / 365.0, 1e-9)
+        self._itm_bs_tte_years = max(float(self.TTE_DAYS) / 365.0, 1e-9)
         self._itm_bs_sqrt_tte = math.sqrt(self._itm_bs_tte_years)
         ticks_per_day = max(1.0, float(self.ITM_BS_TICKS_PER_DAY))
         self._itm_bs_dt_years = 1.0 / (365.0 * ticks_per_day)
