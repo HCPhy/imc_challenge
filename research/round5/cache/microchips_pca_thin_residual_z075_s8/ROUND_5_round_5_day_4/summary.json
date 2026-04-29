@@ -1,0 +1,53 @@
+{
+  "prices_file": "data/rounds/ROUND_5/prices_round_5_day_4.csv",
+  "trades_file": "data/rounds/ROUND_5/trades_round_5_day_4.csv",
+  "num_timestamps": 10000,
+  "products": [
+    "MICROCHIP_CIRCLE",
+    "MICROCHIP_OVAL",
+    "MICROCHIP_RECTANGLE",
+    "MICROCHIP_SQUARE",
+    "MICROCHIP_TRIANGLE"
+  ],
+  "final_positions": {
+    "MICROCHIP_CIRCLE": 0,
+    "MICROCHIP_OVAL": 0,
+    "MICROCHIP_RECTANGLE": 0,
+    "MICROCHIP_SQUARE": 0,
+    "MICROCHIP_TRIANGLE": 0
+  },
+  "final_cash": {
+    "MICROCHIP_CIRCLE": 1642.0,
+    "MICROCHIP_OVAL": 994.0,
+    "MICROCHIP_RECTANGLE": 1300.0,
+    "MICROCHIP_SQUARE": 990.0,
+    "MICROCHIP_TRIANGLE": 4656.0
+  },
+  "final_equity_by_product": {
+    "MICROCHIP_CIRCLE": 1642.0,
+    "MICROCHIP_OVAL": 994.0,
+    "MICROCHIP_RECTANGLE": 1300.0,
+    "MICROCHIP_SQUARE": 990.0,
+    "MICROCHIP_TRIANGLE": 4656.0
+  },
+  "final_total_equity": 9582.0,
+  "num_fills": 219,
+  "position_limits": {
+    "MICROCHIP_CIRCLE": 10,
+    "MICROCHIP_OVAL": 10,
+    "MICROCHIP_RECTANGLE": 10,
+    "MICROCHIP_SQUARE": 10,
+    "MICROCHIP_TRIANGLE": 10
+  },
+  "bot_file": "rounds/round_5/best_moves/MicrochipsPcaThinResidualZ075.py",
+  "round": 5,
+  "dataset_name": "ROUND_5_round_5_day_4",
+  "notes": [
+    "Orders first match same-timestamp visible order depth.",
+    "Remaining quantity can match same-timestamp market trades at the submitted order price.",
+    "own_trades only contains fills from the previous tick.",
+    "Tape-matched fills carry the real counterparty name (round 4+); book fills use 'MARKET'.",
+    "PnL is still marked to historical mid-price at each timestamp.",
+    "Conversions and later-round special mechanics are not modeled here."
+  ]
+}

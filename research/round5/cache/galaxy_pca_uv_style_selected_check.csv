@@ -1,0 +1,2 @@
+variant,entry_z,target_scale,order_size,max_spread,thin_enabled,thin_max,thin_edge,thin_size,train_total,train_min,train_positive_days,validation_total,validation_min,validation_positive_days,total,min_day,positive_days,fills,day2,day3,day4,calibration_steps,lookback
+z0p5_scale2p0_pcsz2_pcspr12_thinoff_tedge0p0_tsz2_cal400_lb800,0.5,2.0,2,12,False,9,0.0,2,9203.0,2434.0,2,2392.0,2392.0,1,11595.0,2392.0,3,132,2434.0,6769.0,2392.0,400,800

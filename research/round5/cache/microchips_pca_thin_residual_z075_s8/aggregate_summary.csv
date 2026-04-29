@@ -1,0 +1,4 @@
+dataset_name,round,prices_file,trades_file,products,num_timestamps,num_fills,final_total_equity
+ROUND_5_round_5_day_2,5,data/rounds/ROUND_5/prices_round_5_day_2.csv,data/rounds/ROUND_5/trades_round_5_day_2.csv,"MICROCHIP_CIRCLE,MICROCHIP_OVAL,MICROCHIP_RECTANGLE,MICROCHIP_SQUARE,MICROCHIP_TRIANGLE",10000,77,7888.0
+ROUND_5_round_5_day_3,5,data/rounds/ROUND_5/prices_round_5_day_3.csv,data/rounds/ROUND_5/trades_round_5_day_3.csv,"MICROCHIP_CIRCLE,MICROCHIP_OVAL,MICROCHIP_RECTANGLE,MICROCHIP_SQUARE,MICROCHIP_TRIANGLE",10000,157,1400.0
+ROUND_5_round_5_day_4,5,data/rounds/ROUND_5/prices_round_5_day_4.csv,data/rounds/ROUND_5/trades_round_5_day_4.csv,"MICROCHIP_CIRCLE,MICROCHIP_OVAL,MICROCHIP_RECTANGLE,MICROCHIP_SQUARE,MICROCHIP_TRIANGLE",10000,219,9582.0

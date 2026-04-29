@@ -1,0 +1,53 @@
+{
+  "prices_file": "data/rounds/ROUND_5/prices_round_5_day_3.csv",
+  "trades_file": "data/rounds/ROUND_5/trades_round_5_day_3.csv",
+  "num_timestamps": 10000,
+  "products": [
+    "GALAXY_SOUNDS_BLACK_HOLES",
+    "GALAXY_SOUNDS_DARK_MATTER",
+    "GALAXY_SOUNDS_PLANETARY_RINGS",
+    "GALAXY_SOUNDS_SOLAR_FLAMES",
+    "GALAXY_SOUNDS_SOLAR_WINDS"
+  ],
+  "final_positions": {
+    "GALAXY_SOUNDS_BLACK_HOLES": 0,
+    "GALAXY_SOUNDS_DARK_MATTER": 0,
+    "GALAXY_SOUNDS_PLANETARY_RINGS": 0,
+    "GALAXY_SOUNDS_SOLAR_FLAMES": 0,
+    "GALAXY_SOUNDS_SOLAR_WINDS": 0
+  },
+  "final_cash": {
+    "GALAXY_SOUNDS_BLACK_HOLES": -32.0,
+    "GALAXY_SOUNDS_DARK_MATTER": 5959.0,
+    "GALAXY_SOUNDS_PLANETARY_RINGS": 4739.0,
+    "GALAXY_SOUNDS_SOLAR_FLAMES": -1982.0,
+    "GALAXY_SOUNDS_SOLAR_WINDS": 3348.0
+  },
+  "final_equity_by_product": {
+    "GALAXY_SOUNDS_BLACK_HOLES": -32.0,
+    "GALAXY_SOUNDS_DARK_MATTER": 5959.0,
+    "GALAXY_SOUNDS_PLANETARY_RINGS": 4739.0,
+    "GALAXY_SOUNDS_SOLAR_FLAMES": -1982.0,
+    "GALAXY_SOUNDS_SOLAR_WINDS": 3348.0
+  },
+  "final_total_equity": 12032.0,
+  "num_fills": 451,
+  "position_limits": {
+    "GALAXY_SOUNDS_BLACK_HOLES": 10,
+    "GALAXY_SOUNDS_DARK_MATTER": 10,
+    "GALAXY_SOUNDS_PLANETARY_RINGS": 10,
+    "GALAXY_SOUNDS_SOLAR_FLAMES": 10,
+    "GALAXY_SOUNDS_SOLAR_WINDS": 10
+  },
+  "bot_file": "rounds/round_5/best_moves/GalaxySoundsPcaUvStyle.py",
+  "round": 5,
+  "dataset_name": "ROUND_5_round_5_day_3",
+  "notes": [
+    "Orders first match same-timestamp visible order depth.",
+    "Remaining quantity can match same-timestamp market trades at the submitted order price.",
+    "own_trades only contains fills from the previous tick.",
+    "Tape-matched fills carry the real counterparty name (round 4+); book fills use 'MARKET'.",
+    "PnL is still marked to historical mid-price at each timestamp.",
+    "Conversions and later-round special mechanics are not modeled here."
+  ]
+}

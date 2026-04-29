@@ -1,0 +1,24 @@
+{
+  "products": [
+    "MICROCHIP_CIRCLE",
+    "MICROCHIP_OVAL",
+    "MICROCHIP_SQUARE",
+    "MICROCHIP_RECTANGLE",
+    "MICROCHIP_TRIANGLE"
+  ],
+  "rows": 150000,
+  "days": [
+    2,
+    3,
+    4
+  ],
+  "outputs": {
+    "frame": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/microchips/microchips_frame.csv.gz",
+    "pricing_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/microchips/microchips_pricing_summary.csv",
+    "next_step_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/microchips/microchips_next_step_summary.csv",
+    "next_step_by_day": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/microchips/microchips_next_step_by_day.csv",
+    "next_step_distribution_h1": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/microchips/microchips_next_step_distribution_h1.csv",
+    "level_corr": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/microchips/microchips_level_corr.csv",
+    "return_corr": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/microchips/microchips_return_corr.csv"
+  }
+}

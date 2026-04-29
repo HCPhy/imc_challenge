@@ -1,0 +1,32 @@
+{
+  "products": [
+    "GALAXY_SOUNDS_DARK_MATTER",
+    "GALAXY_SOUNDS_BLACK_HOLES",
+    "GALAXY_SOUNDS_PLANETARY_RINGS",
+    "GALAXY_SOUNDS_SOLAR_WINDS",
+    "GALAXY_SOUNDS_SOLAR_FLAMES"
+  ],
+  "rows": 150000,
+  "days": [
+    2,
+    3,
+    4
+  ],
+  "outputs": {
+    "frame": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_frame.csv.gz",
+    "pricing_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_pricing_summary.csv",
+    "next_step_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_next_step_summary.csv",
+    "next_step_by_day": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_next_step_by_day.csv",
+    "next_step_distribution_h1": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_next_step_distribution_h1.csv",
+    "next_step_tail_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_next_step_tail_summary.csv",
+    "one_step_bbo_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_one_step_bbo_summary.csv",
+    "zero_run_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_zero_run_summary.csv",
+    "zero_state_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_zero_state_summary.csv",
+    "zero_top_imbalance_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_zero_top_imbalance_summary.csv",
+    "zero_book_imbalance_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_zero_book_imbalance_summary.csv",
+    "zero_imbalance_threshold_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_zero_imbalance_threshold_summary.csv",
+    "zero_spread_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_zero_spread_summary.csv",
+    "level_corr": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_level_corr.csv",
+    "return_corr": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/galaxy_sounds/galaxy_sounds_return_corr.csv"
+  }
+}

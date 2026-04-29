@@ -1,0 +1,46 @@
+{
+  "products": [
+    "UV_VISOR_YELLOW",
+    "UV_VISOR_AMBER",
+    "UV_VISOR_ORANGE",
+    "UV_VISOR_RED",
+    "UV_VISOR_MAGENTA"
+  ],
+  "rows": 150000,
+  "days": [
+    2,
+    3,
+    4
+  ],
+  "outputs": {
+    "frame": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_frame.csv.gz",
+    "pricing_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pricing_summary.csv",
+    "next_step_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_next_step_summary.csv",
+    "next_step_by_day": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_next_step_by_day.csv",
+    "imbalance_drift_h1": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_imbalance_drift_h1.csv",
+    "spread_drift_h1": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_spread_drift_h1.csv",
+    "thin_spread_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_thin_spread_summary.csv",
+    "thin_spread_events": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_thin_spread_events.csv",
+    "thin_spread_markout": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_thin_spread_markout.csv",
+    "spread_level_correlation": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_spread_level_correlation.csv",
+    "spread_level_bins": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_spread_level_bins.csv",
+    "cleaned_spread_level_bins": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_cleaned_spread_level_bins.csv",
+    "spread_model_fit": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_log_spread_model_fit.csv",
+    "spread_residual_bins": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_spread_residual_bins.csv",
+    "spread_residual_quote_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_spread_residual_quote_summary.csv",
+    "distribution_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_price_spread_distribution_summary.csv",
+    "regime_alignment": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_price_spread_regime_alignment.csv",
+    "price_regime_summary": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_price_regime_summary.csv",
+    "regime_reversion": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_regime_reversion_summary.csv",
+    "regime_transition": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_regime_transition_summary.csv",
+    "level_corr": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_level_corr.csv",
+    "return_corr": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_return_corr.csv",
+    "pca_explained": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pca_day_zscore_log_levels_explained.csv",
+    "pca_loadings": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pca_day_zscore_log_levels_loadings.csv",
+    "pca_scores": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pca_day_zscore_log_levels_scores.csv.gz",
+    "pc_reversion": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pc_reversion_summary.csv",
+    "pc1_reversion_bins_h1": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pc1_reversion_bins_h1.csv",
+    "pc1_mean_reversion_targets": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pc1_mean_reversion_targets.csv.gz",
+    "pc1_mean_reversion_markout": "/Users/hanchenliu/Desktop/imc_challenge/research/round5/cache/uv_visors/uv_visors_pc1_mean_reversion_markout.csv"
+  }
+}
