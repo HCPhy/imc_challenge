@@ -1,0 +1,8 @@
+{
+  "bot_file": "rounds/round_5/translator_tight_ewm.py",
+  "num_datasets": 3,
+  "rounds": [
+    5
+  ],
+  "total_final_equity_sum": 48316.0
+}

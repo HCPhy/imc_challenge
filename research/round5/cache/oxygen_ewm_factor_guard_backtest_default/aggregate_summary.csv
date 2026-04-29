@@ -1,0 +1,4 @@
+dataset_name,round,prices_file,trades_file,products,num_timestamps,num_fills,final_total_equity
+ROUND_5_round_5_day_2,5,data/rounds/ROUND_5/prices_round_5_day_2.csv,data/rounds/ROUND_5/trades_round_5_day_2.csv,"OXYGEN_SHAKE_CHOCOLATE,OXYGEN_SHAKE_EVENING_BREATH,OXYGEN_SHAKE_GARLIC,OXYGEN_SHAKE_MINT,OXYGEN_SHAKE_MORNING_BREATH",10000,86,9650.0
+ROUND_5_round_5_day_3,5,data/rounds/ROUND_5/prices_round_5_day_3.csv,data/rounds/ROUND_5/trades_round_5_day_3.csv,"OXYGEN_SHAKE_CHOCOLATE,OXYGEN_SHAKE_EVENING_BREATH,OXYGEN_SHAKE_GARLIC,OXYGEN_SHAKE_MINT,OXYGEN_SHAKE_MORNING_BREATH",10000,118,17850.0
+ROUND_5_round_5_day_4,5,data/rounds/ROUND_5/prices_round_5_day_4.csv,data/rounds/ROUND_5/trades_round_5_day_4.csv,"OXYGEN_SHAKE_CHOCOLATE,OXYGEN_SHAKE_EVENING_BREATH,OXYGEN_SHAKE_GARLIC,OXYGEN_SHAKE_MINT,OXYGEN_SHAKE_MORNING_BREATH",10000,123,33404.0

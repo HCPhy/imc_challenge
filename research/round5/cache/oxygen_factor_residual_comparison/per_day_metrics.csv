@@ -1,0 +1,7 @@
+strategy,dataset_name,final_equity,fills,max_drawdown,tick_pnl_std
+baseline_ewm,ROUND_5_round_5_day_2,21692.0,122,-13498.0,219.48101002760183
+baseline_ewm,ROUND_5_round_5_day_3,25254.0,149,-8989.0,182.19506266341503
+baseline_ewm,ROUND_5_round_5_day_4,34390.0,166,-11737.0,201.27547555702373
+factor_residual_mm,ROUND_5_round_5_day_2,-932.0,254,-6003.5,43.13011748724577
+factor_residual_mm,ROUND_5_round_5_day_3,4793.0,334,-3220.0,43.424500460385524
+factor_residual_mm,ROUND_5_round_5_day_4,39.0,284,-5282.0,43.86819550252402

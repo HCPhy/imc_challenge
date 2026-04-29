@@ -1,0 +1,53 @@
+{
+  "prices_file": "data/rounds/ROUND_5/prices_round_5_day_4.csv",
+  "trades_file": "data/rounds/ROUND_5/trades_round_5_day_4.csv",
+  "num_timestamps": 10000,
+  "products": [
+    "SNACKPACK_CHOCOLATE",
+    "SNACKPACK_PISTACHIO",
+    "SNACKPACK_RASPBERRY",
+    "SNACKPACK_STRAWBERRY",
+    "SNACKPACK_VANILLA"
+  ],
+  "final_positions": {
+    "SNACKPACK_CHOCOLATE": 0,
+    "SNACKPACK_PISTACHIO": 0,
+    "SNACKPACK_RASPBERRY": 0,
+    "SNACKPACK_STRAWBERRY": 0,
+    "SNACKPACK_VANILLA": 0
+  },
+  "final_cash": {
+    "SNACKPACK_CHOCOLATE": 2744.0,
+    "SNACKPACK_PISTACHIO": 3941.0,
+    "SNACKPACK_RASPBERRY": 4324.0,
+    "SNACKPACK_STRAWBERRY": 4227.0,
+    "SNACKPACK_VANILLA": 1796.0
+  },
+  "final_equity_by_product": {
+    "SNACKPACK_CHOCOLATE": 2744.0,
+    "SNACKPACK_PISTACHIO": 3941.0,
+    "SNACKPACK_RASPBERRY": 4324.0,
+    "SNACKPACK_STRAWBERRY": 4227.0,
+    "SNACKPACK_VANILLA": 1796.0
+  },
+  "final_total_equity": 17032.0,
+  "num_fills": 2219,
+  "position_limits": {
+    "SNACKPACK_CHOCOLATE": 10,
+    "SNACKPACK_PISTACHIO": 10,
+    "SNACKPACK_RASPBERRY": 10,
+    "SNACKPACK_STRAWBERRY": 10,
+    "SNACKPACK_VANILLA": 10
+  },
+  "bot_file": "rounds/round_5/submission_bot.py",
+  "round": 5,
+  "dataset_name": "ROUND_5_round_5_day_4",
+  "notes": [
+    "Orders first match same-timestamp visible order depth.",
+    "Remaining quantity can match same-timestamp market trades at the submitted order price.",
+    "own_trades only contains fills from the previous tick.",
+    "Tape-matched fills carry the real counterparty name (round 4+); book fills use 'MARKET'.",
+    "PnL is still marked to historical mid-price at each timestamp.",
+    "Conversions and later-round special mechanics are not modeled here."
+  ]
+}

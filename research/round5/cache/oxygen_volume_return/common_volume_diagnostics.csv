@@ -1,0 +1,6 @@
+feature,same_across_products_at_timestamp,mean_cross_product_std,max_cross_product_std
+top_total_volume,True,0.0,0.0
+book_total_volume,True,0.0,0.0
+top_imbalance,True,2.5652852916888486e-19,1.2412670766236366e-16
+book_imbalance,True,2.482534153247273e-20,7.757919228897728e-18
+trade_qty,True,0.0,0.0

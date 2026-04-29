@@ -1,0 +1,53 @@
+{
+  "prices_file": "data/rounds/ROUND_5/prices_round_5_day_2.csv",
+  "trades_file": "data/rounds/ROUND_5/trades_round_5_day_2.csv",
+  "num_timestamps": 10000,
+  "products": [
+    "OXYGEN_SHAKE_CHOCOLATE",
+    "OXYGEN_SHAKE_EVENING_BREATH",
+    "OXYGEN_SHAKE_GARLIC",
+    "OXYGEN_SHAKE_MINT",
+    "OXYGEN_SHAKE_MORNING_BREATH"
+  ],
+  "final_positions": {
+    "OXYGEN_SHAKE_CHOCOLATE": 0,
+    "OXYGEN_SHAKE_EVENING_BREATH": 0,
+    "OXYGEN_SHAKE_GARLIC": 0,
+    "OXYGEN_SHAKE_MINT": 0,
+    "OXYGEN_SHAKE_MORNING_BREATH": 0
+  },
+  "final_cash": {
+    "OXYGEN_SHAKE_CHOCOLATE": 6084.0,
+    "OXYGEN_SHAKE_EVENING_BREATH": -6650.0,
+    "OXYGEN_SHAKE_GARLIC": -7748.0,
+    "OXYGEN_SHAKE_MINT": 20254.0,
+    "OXYGEN_SHAKE_MORNING_BREATH": 10298.0
+  },
+  "final_equity_by_product": {
+    "OXYGEN_SHAKE_CHOCOLATE": 6084.0,
+    "OXYGEN_SHAKE_EVENING_BREATH": -6650.0,
+    "OXYGEN_SHAKE_GARLIC": -7748.0,
+    "OXYGEN_SHAKE_MINT": 20254.0,
+    "OXYGEN_SHAKE_MORNING_BREATH": 10298.0
+  },
+  "final_total_equity": 22238.0,
+  "num_fills": 120,
+  "position_limits": {
+    "OXYGEN_SHAKE_CHOCOLATE": 10,
+    "OXYGEN_SHAKE_EVENING_BREATH": 10,
+    "OXYGEN_SHAKE_GARLIC": 10,
+    "OXYGEN_SHAKE_MINT": 10,
+    "OXYGEN_SHAKE_MORNING_BREATH": 10
+  },
+  "bot_file": "rounds/round_5/submission_bot.py",
+  "round": 5,
+  "dataset_name": "ROUND_5_round_5_day_2",
+  "notes": [
+    "Orders first match same-timestamp visible order depth.",
+    "Remaining quantity can match same-timestamp market trades at the submitted order price.",
+    "own_trades only contains fills from the previous tick.",
+    "Tape-matched fills carry the real counterparty name (round 4+); book fills use 'MARKET'.",
+    "PnL is still marked to historical mid-price at each timestamp.",
+    "Conversions and later-round special mechanics are not modeled here."
+  ]
+}

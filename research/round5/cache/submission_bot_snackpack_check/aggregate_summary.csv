@@ -1,0 +1,4 @@
+dataset_name,round,prices_file,trades_file,products,num_timestamps,num_fills,final_total_equity
+ROUND_5_round_5_day_2,5,data/rounds/ROUND_5/prices_round_5_day_2.csv,data/rounds/ROUND_5/trades_round_5_day_2.csv,"SNACKPACK_CHOCOLATE,SNACKPACK_PISTACHIO,SNACKPACK_RASPBERRY,SNACKPACK_STRAWBERRY,SNACKPACK_VANILLA",10000,2211,26119.0
+ROUND_5_round_5_day_3,5,data/rounds/ROUND_5/prices_round_5_day_3.csv,data/rounds/ROUND_5/trades_round_5_day_3.csv,"SNACKPACK_CHOCOLATE,SNACKPACK_PISTACHIO,SNACKPACK_RASPBERRY,SNACKPACK_STRAWBERRY,SNACKPACK_VANILLA",10000,2242,16950.0
+ROUND_5_round_5_day_4,5,data/rounds/ROUND_5/prices_round_5_day_4.csv,data/rounds/ROUND_5/trades_round_5_day_4.csv,"SNACKPACK_CHOCOLATE,SNACKPACK_PISTACHIO,SNACKPACK_RASPBERRY,SNACKPACK_STRAWBERRY,SNACKPACK_VANILLA",10000,2219,17032.0

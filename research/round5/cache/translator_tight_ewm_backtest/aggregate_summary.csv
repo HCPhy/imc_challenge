@@ -1,0 +1,4 @@
+dataset_name,round,prices_file,trades_file,products,num_timestamps,num_fills,final_total_equity
+ROUND_5_round_5_day_2,5,data/rounds/ROUND_5/prices_round_5_day_2.csv,data/rounds/ROUND_5/trades_round_5_day_2.csv,"TRANSLATOR_ASTRO_BLACK,TRANSLATOR_ECLIPSE_CHARCOAL,TRANSLATOR_GRAPHITE_MIST,TRANSLATOR_SPACE_GRAY,TRANSLATOR_VOID_BLUE",10000,264,15749.0
+ROUND_5_round_5_day_3,5,data/rounds/ROUND_5/prices_round_5_day_3.csv,data/rounds/ROUND_5/trades_round_5_day_3.csv,"TRANSLATOR_ASTRO_BLACK,TRANSLATOR_ECLIPSE_CHARCOAL,TRANSLATOR_GRAPHITE_MIST,TRANSLATOR_SPACE_GRAY,TRANSLATOR_VOID_BLUE",10000,258,-2231.0
+ROUND_5_round_5_day_4,5,data/rounds/ROUND_5/prices_round_5_day_4.csv,data/rounds/ROUND_5/trades_round_5_day_4.csv,"TRANSLATOR_ASTRO_BLACK,TRANSLATOR_ECLIPSE_CHARCOAL,TRANSLATOR_GRAPHITE_MIST,TRANSLATOR_SPACE_GRAY,TRANSLATOR_VOID_BLUE",10000,277,9509.0

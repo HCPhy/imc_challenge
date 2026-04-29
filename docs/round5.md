@@ -35,6 +35,95 @@ All products have a position limit of 10 ([see the Position Limits page for extr
 - **Liquid Breath Oxygen Shakes**: `OXYGEN_SHAKE_MORNING_BREATH`, `OXYGEN_SHAKE_EVENING_BREATH`, `OXYGEN_SHAKE_MINT`, `OXYGEN_SHAKE_CHOCOLATE`, `OXYGEN_SHAKE_GARLIC`
 - **Protein Snack Packs**: `SNACKPACK_CHOCOLATE`, `SNACKPACK_VANILLA` `SNACKPACK_PISTACHIO`, `SNACKPACK_STRAWBERRY`, `SNACKPACK_RASPBERRY`
 
+# **Algorithmic Strategy Notes**
+
+## Current Submission Bot
+
+The current combined submission file is:
+
+```text
+rounds/round_5/submission_bot.py
+```
+
+It is a coordinator with two independent child strategies:
+
+```text
+_SnackpackTrader -> existing Snackpack PC1 basket / EWM strategy
+_OxygenTrader    -> guarded Oxygen EWM strategy
+Trader           -> public wrapper that runs both and merges orders
+```
+
+Backtest on Round 5 days 2, 3, and 4 for the combined product set:
+
+| Strategy slice | Total PnL | Fills |
+| --- | ---: | ---: |
+| Oxygen guarded EWM | `81,644` | `429` |
+| Snackpack | `60,101` | `6,672` |
+| Combined submission bot | `141,745` | `7,101` |
+
+The combined result equals the sum of the disjoint product strategies, so the merge is clean.
+
+## Oxygen Shakes Worklog
+
+Canonical Oxygen strategy:
+
+```text
+rounds/round_5/oxygen_shakes.py
+```
+
+The promoted Oxygen bot is an EWM taker strategy with a PCA/residual inventory guard:
+
+```text
+price alpha:       per-product EWM mean reversion
+risk overlay:      rolling PC1 / residual inventory guard
+execution:         cross when EWM edge exceeds threshold
+position limit:    10 per product
+```
+
+Research conclusions:
+
+- Level correlations are non-trivial, but returns correlations are mostly weak/flat.
+- PCA on levels finds a slow common Oxygen factor. This is useful for inventory/risk control, not as standalone fast alpha.
+- Pair-spread stationarity is weak and slow. `CHOC ~ GARLIC` is the best candidate, but not robust enough to replace the EWM edge.
+- Visible book volumes are literally identical across all five Oxygen products at every timestamp and level:
+  `bid_volume_1/2/3` and `ask_volume_1/2/3` are shared copies. This means volume is a category-level liquidity state, not a cross-sectional signal.
+- Volume itself is not meaningfully correlated with price change. Top-of-book imbalance has a small short-horizon signal, but not enough to be the main strategy.
+
+Oxygen experiments:
+
+| Variant | File / cache | Total PnL | Notes |
+| --- | --- | ---: | --- |
+| Baseline EWM | `rounds/round_5/archive/oxygen_shakes_baseline_ewm.py` | `81,336` | Original per-product EWM taker. |
+| Residual-only MM | `rounds/round_5/archive/oxygen_factor_residual_mm.py` | `3,900` | Much lower volatility, but too little alpha. |
+| EWM + residual guard | `rounds/round_5/oxygen_shakes.py` | `81,644` | Promoted version. Slightly higher PnL, fewer fills, lower drawdown. |
+
+Guarded Oxygen versus baseline:
+
+| Metric | Baseline EWM | EWM + residual guard |
+| --- | ---: | ---: |
+| Total PnL | `81,336` | `81,644` |
+| Total fills | `437` | `429` |
+| Worst day drawdown | `-13,498` | `-12,514` |
+| Mean tick PnL std | `200.98` | `197.22` |
+| Min day PnL | `21,692` | `22,238` |
+
+Useful research scripts and outputs:
+
+```text
+research/round5/round5_oxygen_pca.py
+research/round5/round5_oxygen_pair_spread_stationarity.py
+research/round5/round5_oxygen_volume_return.py
+research/round5/sweep_oxygen_ewm_factor_guard.py
+research/round5/compare_oxygen_ewm_factor_guard.py
+research/round5/cache/oxygen_shakes_guard_comparison/
+```
+
+Archived Oxygen variants are documented in:
+
+```text
+rounds/round_5/archive/README.md
+```
+
 # **Manual trading challenge: “Extra! Extra! Read all about it!”**
 
 You get access to a new source that you can use to build a portfolio that you hold until the next day. Use the news to inform how you structure your portfolio and which instruments you want to buy or sell.
