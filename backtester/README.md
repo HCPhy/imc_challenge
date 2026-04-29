@@ -91,6 +91,17 @@ prices/trades pair once and reuse it across many bot variants. The same
 `run_backtest_single_dataset()` entrypoint also accepts `collect_equity=False`
 and `collect_fills=False` when you only need summary metrics.
 
+For rounds with many products, you can replay only the products your bot needs:
+
+```bash
+python3 scripts/run_backtest.py \
+  --bot rounds/round_5/bot.py \
+  --round 5 \
+  --products SNACKPACK_CHOCOLATE,SNACKPACK_VANILLA,SNACKPACK_PISTACHIO,SNACKPACK_STRAWBERRY,SNACKPACK_RASPBERRY
+```
+
+The Round 5 snackpack sweep uses this filtered replay path automatically.
+
 ## TradingState Fields
 
 On every timestamp, the backtester constructs a `TradingState` and passes it to:

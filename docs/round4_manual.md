@@ -4,6 +4,40 @@ Reference script:
 
 - [research/round4/round4_manual_aether.py](/Users/hanchenliu/Desktop/imc_challenge/research/round4/round4_manual_aether.py)
 
+## CLI Usage
+
+Recommended portfolio:
+
+```bash
+python3 research/round4/round4_manual_aether.py \
+  --use-recommended \
+  --threads 8 \
+  --portfolio-paths 2000000 \
+  --fair-paths 600000
+```
+
+Custom portfolio:
+
+```bash
+python3 research/round4/round4_manual_aether.py \
+  --portfolio-spec 'AC_50_P=2,AC_50_C=3,AC_35_P=-50,AC_45_P=50,AC_50_P_2=2,AC_50_CO=-3,AC_40_BP=-50,AC_45_KO=14' \
+  --threads 8 \
+  --portfolio-paths 2000000 \
+  --fair-paths 600000 \
+  --label custom_ticket \
+  --plot-path outputs/round4_manual/custom_ticket.png
+```
+
+Optional AC hedge search on top of the supplied option book:
+
+```bash
+python3 research/round4/round4_manual_aether.py \
+  --portfolio-spec 'AC_50_P=2,AC_50_C=3,AC_35_P=-50,AC_45_P=50,AC_50_P_2=2,AC_50_CO=-3,AC_40_BP=-50,AC_45_KO=14' \
+  --auto-hedge \
+  --hedge-min -100 \
+  --hedge-max 100
+```
+
 ## Assumptions
 
 - `AETHER_CRYSTAL` spot mid is `50.0`.

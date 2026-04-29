@@ -6,11 +6,10 @@ import json
 import math
 import re
 import sys
-from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Iterable, List, Tuple
 
 import pandas as pd
 
@@ -35,7 +34,7 @@ class BacktestError(RuntimeError):
     pass
 
 
-@dataclass
+@dataclass(slots=True)
 class TapeTrade:
     price: int
     quantity: int
@@ -43,7 +42,7 @@ class TapeTrade:
     seller: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class TradeTemplate:
     symbol: str
     price: int
@@ -63,7 +62,7 @@ class TradeTemplate:
         )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ProductSnapshot:
     product: str
     buy_orders: Tuple[Tuple[int, int], ...]
@@ -77,17 +76,18 @@ class ProductSnapshot:
         )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class PreparedBacktestDataset:
     prices_path: Path
     trades_path: Path
     products: Tuple[str, ...]
+    product_filter: Tuple[str, ...] | None
     timestamp_groups: Tuple[Tuple[int, Tuple[ProductSnapshot, ...]], ...]
     market_trades_by_ts: Dict[int, Dict[str, Tuple[TradeTemplate, ...]]]
 
 
 _PREPARED_DATASET_CACHE: Dict[
-    Tuple[Tuple[str, int, int], Tuple[str, int, int]],
+    Tuple[Tuple[str, int, int], Tuple[str, int, int], Tuple[str, ...] | None],
     PreparedBacktestDataset,
 ] = {}
 
@@ -301,6 +301,13 @@ def _cache_key_for_path(path: Path) -> Tuple[str, int, int]:
     return str(resolved), int(stat.st_mtime_ns), int(stat.st_size)
 
 
+def normalize_product_filter(products: Iterable[str] | None) -> Tuple[str, ...] | None:
+    if products is None:
+        return None
+    normalized = tuple(sorted({str(product).strip() for product in products if str(product).strip()}))
+    return normalized or None
+
+
 def build_product_snapshot_from_record(rec) -> ProductSnapshot:
     buy_orders = []
     sell_orders = []
@@ -330,18 +337,40 @@ def prepare_backtest_dataset(
     trades_path: Path,
     *,
     use_cache: bool = True,
+    product_filter: Iterable[str] | None = None,
 ) -> PreparedBacktestDataset:
     prices_path = Path(prices_path)
     trades_path = Path(trades_path)
+    normalized_product_filter = normalize_product_filter(product_filter)
 
-    cache_key = (_cache_key_for_path(prices_path), _cache_key_for_path(trades_path))
+    cache_key = (
+        _cache_key_for_path(prices_path),
+        _cache_key_for_path(trades_path),
+        normalized_product_filter,
+    )
     if use_cache:
         cached = _PREPARED_DATASET_CACHE.get(cache_key)
         if cached is not None:
             return cached
 
-    prices = read_market_csv(prices_path).sort_values(["timestamp", "product"]).reset_index(drop=True)
-    market_trades = read_market_csv(trades_path).sort_values(["timestamp", "symbol"]).reset_index(drop=True)
+    prices = read_market_csv(prices_path)
+    market_trades = read_market_csv(trades_path)
+
+    if normalized_product_filter is not None:
+        requested = set(normalized_product_filter)
+        available = {str(product) for product in prices["product"].unique()}
+        missing = sorted(requested - available)
+        if missing:
+            raise BacktestError(
+                "Requested product filter contains products missing from "
+                f"{prices_path}: {', '.join(missing)}"
+            )
+
+        prices = prices[prices["product"].isin(requested)]
+        market_trades = market_trades[market_trades["symbol"].isin(requested)]
+
+    prices = prices.sort_values(["timestamp", "product"]).reset_index(drop=True)
+    market_trades = market_trades.sort_values(["timestamp", "symbol"]).reset_index(drop=True)
 
     timestamp_groups = []
     current_ts = None
@@ -379,6 +408,7 @@ def prepare_backtest_dataset(
         prices_path=prices_path,
         trades_path=trades_path,
         products=products,
+        product_filter=normalized_product_filter,
         timestamp_groups=tuple(timestamp_groups),
         market_trades_by_ts={
             ts: {symbol: tuple(trades) for symbol, trades in by_symbol.items()}
@@ -582,13 +612,25 @@ def run_backtest_single_dataset(
     *,
     prepared_dataset: PreparedBacktestDataset | None = None,
     use_dataset_cache: bool = True,
+    product_filter: Iterable[str] | None = None,
     collect_equity: bool = True,
     collect_fills: bool = True,
 ):
+    normalized_product_filter = normalize_product_filter(product_filter)
+    if prepared_dataset is not None and normalized_product_filter is not None:
+        requested = set(normalized_product_filter)
+        prepared = set(prepared_dataset.products)
+        if requested != prepared:
+            raise BacktestError(
+                "prepared_dataset product set does not match product_filter: "
+                f"prepared={sorted(prepared)}, requested={sorted(requested)}"
+            )
+
     dataset = prepared_dataset or prepare_backtest_dataset(
         prices_path,
         trades_path,
         use_cache=use_dataset_cache,
+        product_filter=normalized_product_filter,
     )
 
     EffectiveTraderClass, effective_tte_days, tte_override_attrs = build_dataset_trader_class(
@@ -599,6 +641,7 @@ def run_backtest_single_dataset(
     )
     trader = EffectiveTraderClass()
     products = list(dataset.products)
+    product_set = set(products)
     limits = resolve_shared_limits_for_trader(trader, round_no, products)
 
     positions = {p: 0 for p in products}
@@ -608,7 +651,7 @@ def run_backtest_single_dataset(
 
     # What the trader sees at timestamp t.
     # We expose only fills from the previous tick.
-    own_trades_last_tick = defaultdict(list)
+    own_trades_last_tick: Dict[str, List[Trade]] = {}
 
     equity_rows = [] if collect_equity else None
     fill_rows = [] if collect_fills else None
@@ -635,7 +678,7 @@ def run_backtest_single_dataset(
             timestamp=ts,
             listings={},
             order_depths=order_depths,
-            own_trades={p: list(own_trades_last_tick[p]) for p in products},
+            own_trades={p: list(own_trades_last_tick.get(p, ())) for p in products},
             market_trades=market_trades,
             position=dict(positions),
             observations={},
@@ -645,11 +688,22 @@ def run_backtest_single_dataset(
         orders_by_symbol, conversions, trader_data = normalize_run_output(run_output)
         _ = conversions
 
-        own_trades_next_tick = defaultdict(list)
+        own_trades_next_tick: Dict[str, List[Trade]] = {}
         ts_fill_count = 0
 
-        for product in products:
-            orders = list(orders_by_symbol.get(product, [])) if orders_by_symbol else []
+        submitted_products = (
+            [product for product in orders_by_symbol if product in product_set]
+            if orders_by_symbol
+            else []
+        )
+        for product in submitted_products:
+            raw_orders = orders_by_symbol.get(product)
+            if raw_orders is None:
+                continue
+            orders = list(raw_orders)
+            if not orders:
+                continue
+
             new_pos, cash_delta, fills = execute_orders_for_symbol(
                 symbol=product,
                 orders=orders,
@@ -682,7 +736,7 @@ def run_backtest_single_dataset(
                     seller=seller,
                     timestamp=int(ts),
                 )
-                own_trades_next_tick[product].append(trade_obj)
+                own_trades_next_tick.setdefault(product, []).append(trade_obj)
 
                 if collect_fills:
                     fill_rows.append(
@@ -694,30 +748,49 @@ def run_backtest_single_dataset(
                         }
                     )
 
-        total_equity = 0.0
-        row = {"timestamp": int(ts), "fills_this_tick": ts_fill_count} if collect_equity else None
-        for product in products:
-            raw_mid = mid_prices[product]
-            # Forward-fill: keep last finite, positive mid for equity marking.
-            # This prevents zero or NaN mid_price placeholders (empty-book ticks)
-            # from collapsing inventory value to zero and spiking the equity curve.
-            if math.isfinite(raw_mid) and raw_mid > 0:
-                last_valid_mid[product] = raw_mid
-            mark_mid = last_valid_mid.get(product, raw_mid)
-            mtm = cash[product] + positions[product] * mark_mid
-            final_equity_by_product[product] = mtm
-            if collect_equity:
+        if collect_equity:
+            total_equity = 0.0
+            row = {"timestamp": int(ts), "fills_this_tick": ts_fill_count}
+            for product in products:
+                raw_mid = mid_prices[product]
+                # Forward-fill: keep last finite, positive mid for equity marking.
+                # This prevents zero or NaN mid_price placeholders (empty-book ticks)
+                # from collapsing inventory value to zero and spiking the equity curve.
+                if math.isfinite(raw_mid) and raw_mid > 0:
+                    last_valid_mid[product] = raw_mid
+                mark_mid = last_valid_mid.get(product, raw_mid)
+                mtm = cash[product] + positions[product] * mark_mid
+                final_equity_by_product[product] = mtm
                 row[f"position_{product}"] = positions[product]
                 row[f"cash_{product}"] = cash[product]
                 row[f"mid_{product}"] = mark_mid
                 row[f"equity_{product}"] = mtm
-            total_equity += mtm
-        final_total_equity = total_equity
-        if collect_equity:
+                total_equity += mtm
+            final_total_equity = total_equity
             row["total_equity"] = total_equity
             equity_rows.append(row)
+        else:
+            # In summary-only sweeps, avoid marking every product on every tick.
+            # Keep marks current for open inventory, and do one full final mark below.
+            for product in products:
+                if positions[product] == 0:
+                    continue
+                raw_mid = mid_prices[product]
+                if math.isfinite(raw_mid) and raw_mid > 0:
+                    last_valid_mid[product] = raw_mid
 
         own_trades_last_tick = own_trades_next_tick
+
+    if not collect_equity:
+        final_total_equity = 0.0
+        for product in products:
+            if positions[product] == 0:
+                mtm = cash[product]
+            else:
+                mark_mid = last_valid_mid.get(product, math.nan)
+                mtm = cash[product] + positions[product] * mark_mid
+            final_equity_by_product[product] = mtm
+            final_total_equity += mtm
 
     equity_df = pd.DataFrame(equity_rows) if collect_equity else pd.DataFrame()
     fills_df = pd.DataFrame(fill_rows) if collect_fills else pd.DataFrame()
@@ -786,7 +859,7 @@ def write_single_run_output(output_dir: Path, summary: dict, equity_df: pd.DataF
         json.dump(summary, f, indent=2)
 
 
-def run_many(datasets, bot_path: Path, output_root: Path):
+def run_many(datasets, bot_path: Path, output_root: Path, product_filter: Iterable[str] | None = None):
     TraderClass = load_trader_class(bot_path)
     aggregate_rows = []
 
@@ -798,6 +871,7 @@ def run_many(datasets, bot_path: Path, output_root: Path):
             trades_path=trades_path,
             TraderClass=TraderClass,
             round_no=round_no,
+            product_filter=product_filter,
         )
         summary["bot_file"] = str(bot_path)
         summary["round"] = round_no
@@ -854,6 +928,11 @@ def main():
     parser.add_argument("--trades", help="Optional single trades csv path")
     parser.add_argument("--round", type=int, action="append", help="Optional round number to test; can be passed multiple times")
     parser.add_argument(
+        "--products",
+        default="",
+        help="Optional comma-separated product subset to replay, useful for large Round 5 experiments.",
+    )
+    parser.add_argument(
         "--limits",
         default="",
         help="Deprecated: shared position limits now live in schemas/position_limits.py",
@@ -872,6 +951,7 @@ def main():
         args.out = f"outputs/backtests/{timestamp}_{bot_path.stem}"
 
     out_root = Path(args.out)
+    product_filter = normalize_product_filter(args.products.split(",")) if args.products.strip() else None
 
     if args.prices or args.trades:
         if not (args.prices and args.trades):
@@ -890,6 +970,7 @@ def main():
             trades_path=Path(args.trades),
             TraderClass=TraderClass,
             round_no=round_no,
+            product_filter=product_filter,
         )
         summary["bot_file"] = str(bot_path)
         summary["round"] = round_no
@@ -917,7 +998,7 @@ def main():
         return
 
     datasets = find_round_datasets(Path(args.data_root), args.round)
-    aggregate_df, grand_summary = run_many(datasets, bot_path, out_root)
+    aggregate_df, grand_summary = run_many(datasets, bot_path, out_root, product_filter=product_filter)
 
     print("=== Backtest complete (multi dataset) ===")
     print(f"Bot: {bot_path}")

@@ -39,8 +39,9 @@ imc_challenge/
 
 1. Create a strategy folder under `rounds/`, for example `rounds/round_1/`.
 2. Add the provided `prices_*.csv` and `trades_*.csv` files under `data/rounds/ROUND_1/`.
-3. Put your bot code in `rounds/round_1/bot.py`.
-4. Keep notebooks and exploratory analysis in `research/` or a round-specific research subfolder.
+3. Add or update the official product limits in `schemas/position_limits.py`.
+4. Put your bot code in `rounds/round_1/bot.py`, with a self-contained `POSITION_LIMITS` dict matching the shared schema.
+5. Keep notebooks and exploratory analysis in `research/` or a round-specific research subfolder.
 
 ## Running the Backtester
 
@@ -61,6 +62,7 @@ This script:
 
 ```bash
 python3 scripts/run_backtest.py --bot rounds/round_0/bot.py --round 0
+python3 scripts/run_backtest.py --bot rounds/round_5/bot.py --round 5
 ```
 
 The backtester will automatically discover matching CSVs under `data/rounds/`.

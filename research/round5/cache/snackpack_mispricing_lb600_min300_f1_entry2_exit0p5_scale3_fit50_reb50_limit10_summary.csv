@@ -1,0 +1,2 @@
+final_gross_pnl,total_transaction_cost,final_net_pnl,max_drawdown,sharpe_like,position_change_ticks,total_position_change,active_fraction,mean_abs_position,mean_abs_mispricing_z
+-4288.5,9410.5,-13699.0,-14060.0,-2.9583429920362225,139,1116,0.22,0.457,1.157384709270089

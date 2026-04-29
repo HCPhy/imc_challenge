@@ -1,0 +1,43 @@
+{
+  "cache_version": 1,
+  "products": [
+    "SNACKPACK_CHOCOLATE",
+    "SNACKPACK_VANILLA",
+    "SNACKPACK_PISTACHIO",
+    "SNACKPACK_STRAWBERRY",
+    "SNACKPACK_RASPBERRY"
+  ],
+  "thresholds": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0
+  ],
+  "hold_steps": 50,
+  "signal_stride": 50,
+  "units_per_signal": 1,
+  "position_limit": 10,
+  "lookback": 600,
+  "min_periods": 300,
+  "n_factors": 1,
+  "fit_interval": 50,
+  "price_files": [
+    {
+      "path": "prices_round_5_day_2.csv",
+      "size": 37714171,
+      "mtime_ns": 1777393980525404642
+    },
+    {
+      "path": "prices_round_5_day_3.csv",
+      "size": 37831883,
+      "mtime_ns": 1777393980561142982
+    },
+    {
+      "path": "prices_round_5_day_4.csv",
+      "size": 37757788,
+      "mtime_ns": 1777393980610596860
+    }
+  ]
+}

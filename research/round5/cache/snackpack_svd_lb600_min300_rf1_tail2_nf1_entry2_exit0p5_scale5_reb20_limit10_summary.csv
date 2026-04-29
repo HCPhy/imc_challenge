@@ -1,0 +1,3 @@
+variant,final_gross_pnl,total_transaction_cost,final_net_pnl,max_drawdown,sharpe_like,position_change_ticks,total_position_change,active_fraction,mean_abs_position,mean_abs_signal
+pca_residual_1factor,5082.5,23229.5,-18147.0,-18418.0,-2.725189617249501,201,2762,0.13933333333333334,0.43693333333333334,0.911140658904425
+eigen_spread_2tail,1783.5,80561.5,-78778.0,-78840.0,-12.67267920607875,499,9564,0.7399333333333333,3.499406666666667,1.6484859716208224
