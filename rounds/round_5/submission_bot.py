@@ -1143,9 +1143,146 @@ class _UVVisorsTrader(PortfolioEwmResidualTrader):
         return []
 
 
-# GalaxySounds.py
-class _GalaxySoundsTrader(_UVVisorsTrader):
-    PRODUCTS: Tuple[str, ...] = (
+class _UVFamilyPremiumTrader:
+    POSITION_LIMITS = POSITION_LIMITS
+
+    UV_PRODUCTS = (
+        "UV_VISOR_YELLOW",
+        "UV_VISOR_AMBER",
+        "UV_VISOR_ORANGE",
+        "UV_VISOR_RED",
+        "UV_VISOR_MAGENTA",
+    )
+
+    ENTRY_Z = 1.7
+    EXIT_Z = 0.0
+    TARGET_POSITION = 10
+    DAY_END_TIMESTAMP = 999_900
+    FLATTEN_ORDER_SIZE = 10
+
+    # Leave-one-out premium stats fit only on Round 5 train days 2 and 3.
+    PREMIUM_CENTER = {
+        "UV_VISOR_YELLOW": 1042.0806,
+        "UV_VISOR_AMBER": -2301.1239625,
+        "UV_VISOR_ORANGE": -50.48430625,
+        "UV_VISOR_RED": 543.64894375,
+        "UV_VISOR_MAGENTA": 765.878725,
+    }
+
+    PREMIUM_SCALE = {
+        "UV_VISOR_YELLOW": 642.1285231247231 * 1.15,
+        "UV_VISOR_AMBER": 1135.4802404361203 * 1.15,
+        "UV_VISOR_ORANGE": 487.4823058821365 * 1.15,
+        "UV_VISOR_RED": 388.9204329512805 * 1.15,
+        "UV_VISOR_MAGENTA": 649.3152381151118 * 1.15,
+    }
+
+    def run(self, state: TradingState):
+        if int(state.timestamp) >= int(self.DAY_END_TIMESTAMP):
+            return self._flatten_orders(state), 0, ""
+
+        result: Dict[str, List[Order]] = {}
+        mids: Dict[str, float] = {}
+        for product in self.UV_PRODUCTS:
+            order_depth = state.order_depths.get(product)
+            best_bid, best_ask = self._best_bid_ask(order_depth)
+            if best_bid is None or best_ask is None:
+                return result, 0, ""
+            mids[product] = 0.5 * (best_bid + best_ask)
+
+        for product in self.UV_PRODUCTS:
+            order_depth = state.order_depths.get(product)
+            current_position = int(state.position.get(product, 0))
+            target_position = self._target_position(product, current_position, mids)
+            orders = self._orders_to_target(product, order_depth, current_position, target_position)
+            if orders:
+                result[product] = orders
+
+        return result, 0, ""
+
+    def _target_position(self, product: str, current_position: int, mids: Dict[str, float]) -> int:
+        family_mid = sum(mids[other] for other in self.UV_PRODUCTS if other != product) / 4.0
+        premium = float(mids[product]) - family_mid
+        scale = float(self.PREMIUM_SCALE[product])
+        if scale <= 0:
+            return int(current_position)
+
+        z = (premium - float(self.PREMIUM_CENTER[product])) / scale
+        target_position = int(current_position)
+        if z >= float(self.ENTRY_Z):
+            target_position = -int(self.TARGET_POSITION)
+        elif z <= -float(self.ENTRY_Z):
+            target_position = int(self.TARGET_POSITION)
+        elif current_position > 0 and z >= -float(self.EXIT_Z):
+            target_position = 0
+        elif current_position < 0 and z <= float(self.EXIT_Z):
+            target_position = 0
+
+        limit = int(self.POSITION_LIMITS[product])
+        return max(-limit, min(limit, target_position))
+
+    def _flatten_orders(self, state: TradingState) -> Dict[str, List[Order]]:
+        result: Dict[str, List[Order]] = {}
+        for product in self.UV_PRODUCTS:
+            order_depth = state.order_depths.get(product)
+            current_position = int(state.position.get(product, 0))
+            if current_position == 0:
+                continue
+            orders = self._orders_to_target(
+                product,
+                order_depth,
+                current_position,
+                target_position=0,
+                max_order_size=int(self.FLATTEN_ORDER_SIZE),
+            )
+            if orders:
+                result[product] = orders
+        return result
+
+    def _orders_to_target(
+        self,
+        product: str,
+        order_depth: Optional[OrderDepth],
+        current_position: int,
+        target_position: int,
+        max_order_size: Optional[int] = None,
+    ) -> List[Order]:
+        if order_depth is None:
+            return []
+        best_bid, best_ask = self._best_bid_ask(order_depth)
+        if best_bid is None or best_ask is None:
+            return []
+
+        limit = int(self.POSITION_LIMITS[product])
+        target_position = max(-limit, min(limit, int(target_position)))
+        delta = target_position - int(current_position)
+        max_size = int(max_order_size) if max_order_size is not None else int(self.TARGET_POSITION)
+        max_size = max(1, max_size)
+
+        if delta > 0:
+            visible_ask_qty = max(0, -int(order_depth.sell_orders.get(best_ask, 0)))
+            quantity = min(delta, limit - int(current_position), max_size, visible_ask_qty)
+            if quantity > 0:
+                return [Order(product, int(best_ask), int(quantity))]
+        elif delta < 0:
+            visible_bid_qty = max(0, int(order_depth.buy_orders.get(best_bid, 0)))
+            quantity = min(-delta, limit + int(current_position), max_size, visible_bid_qty)
+            if quantity > 0:
+                return [Order(product, int(best_bid), -int(quantity))]
+        return []
+
+    def _best_bid_ask(self, order_depth: Optional[OrderDepth]) -> Tuple[Optional[int], Optional[int]]:
+        if order_depth is None or not order_depth.buy_orders or not order_depth.sell_orders:
+            return None, None
+        return max(order_depth.buy_orders), min(order_depth.sell_orders)
+
+
+# Galaxy lead-lag strategy from galaxy_bot-xiaoyong.py, adapted to keep
+# history on the child instance because the submission combiner discards child traderData.
+class _GalaxyLeadLagTrader:
+    POSITION_LIMITS = POSITION_LIMITS
+
+    GALAXY_PRODUCTS: Tuple[str, ...] = (
         "GALAXY_SOUNDS_DARK_MATTER",
         "GALAXY_SOUNDS_BLACK_HOLES",
         "GALAXY_SOUNDS_PLANETARY_RINGS",
@@ -1153,12 +1290,144 @@ class _GalaxySoundsTrader(_UVVisorsTrader):
         "GALAXY_SOUNDS_SOLAR_FLAMES",
     )
 
-    PC_ENTRY_Z = 0.5
-    PC_TARGET_SCALE = 2.0
-    PC_ORDER_SIZE = 2
-    PC_MAX_SPREAD = 12
+    LEAD_LAG_SIGNALS = (
+        ("GALAXY_SOUNDS_SOLAR_WINDS", "GALAXY_SOUNDS_DARK_MATTER", 1, -1.0, 1.0),
+        ("GALAXY_SOUNDS_SOLAR_FLAMES", "GALAXY_SOUNDS_PLANETARY_RINGS", 3, -1.0, 1.0),
+        ("GALAXY_SOUNDS_BLACK_HOLES", "GALAXY_SOUNDS_SOLAR_FLAMES", 4, 1.0, 1.0),
+        ("GALAXY_SOUNDS_SOLAR_FLAMES", "GALAXY_SOUNDS_SOLAR_WINDS", 10, -1.0, 1.0),
+        ("GALAXY_SOUNDS_BLACK_HOLES", "GALAXY_SOUNDS_SOLAR_WINDS", 2, -1.0, 1.0),
+    )
 
-    THIN_SPREAD_BUY = False
+    ACTIVE_LIMIT = 10
+    MIN_EDGE_TO_TRADE = 9.0
+    SPREAD_EDGE_FRACTION = 0.75
+    EDGE_BUFFER = 0.0
+    MM_SIZE = 3
+    MM_ALPHA_THRESHOLD_FRACTION = 0.5
+
+    def __init__(self):
+        self.max_lookback = max(signal[2] for signal in self.LEAD_LAG_SIGNALS)
+        self.history_length = self.max_lookback + 2
+        self.mids: Dict[str, List[float]] = {
+            product: []
+            for product in self.GALAXY_PRODUCTS
+        }
+        self.last_timestamp: Optional[int] = None
+
+    def run(self, state: TradingState):
+        timestamp = int(state.timestamp)
+        if self.last_timestamp is not None and timestamp < self.last_timestamp:
+            self._reset()
+        self.last_timestamp = timestamp
+
+        for product in self.GALAXY_PRODUCTS:
+            quote = self._quote(state.order_depths.get(product))
+            if quote is None:
+                continue
+            _, _, mid = quote
+            history = self.mids.setdefault(product, [])
+            history.append(float(mid))
+            if len(history) > self.history_length:
+                del history[: len(history) - self.history_length]
+
+        alphas = self._lead_lag_alphas()
+        result: Dict[str, List[Order]] = {}
+        for product, alpha in alphas.items():
+            order_depth = state.order_depths.get(product)
+            quote = self._quote(order_depth)
+            if quote is None:
+                continue
+
+            best_bid, best_ask, _ = quote
+            spread = max(0.0, float(best_ask - best_bid))
+            threshold = max(
+                float(self.MIN_EDGE_TO_TRADE),
+                float(self.SPREAD_EDGE_FRACTION) * spread + float(self.EDGE_BUFFER),
+            )
+            desired = self._desired_position(product, alpha, threshold)
+            position = int(state.position.get(product, 0))
+            quantity = int(desired - position)
+            if quantity != 0:
+                price = int(best_bid if quantity > 0 else best_ask)
+                result[product] = [Order(product, price, quantity)]
+                continue
+
+            mm_orders = self._market_making_orders(
+                product=product,
+                best_bid=best_bid,
+                best_ask=best_ask,
+                position=position,
+                alpha=alpha,
+                threshold=threshold,
+            )
+            if mm_orders:
+                result[product] = mm_orders
+
+        return result, 0, ""
+
+    def _reset(self) -> None:
+        self.mids = {
+            product: []
+            for product in self.GALAXY_PRODUCTS
+        }
+        self.last_timestamp = None
+
+    def _lead_lag_alphas(self) -> Dict[str, float]:
+        alphas = {product: 0.0 for product in self.GALAXY_PRODUCTS}
+        for leader, target, lookback, direction, weight in self.LEAD_LAG_SIGNALS:
+            history = self.mids.get(leader, [])
+            if len(history) <= int(lookback):
+                continue
+            leader_change = float(history[-1]) - float(history[-int(lookback) - 1])
+            normalized_change = leader_change / math.sqrt(max(1, int(lookback)))
+            alphas[target] += float(weight) * float(direction) * normalized_change
+        return alphas
+
+    def _desired_position(self, product: str, alpha: float, threshold: float) -> int:
+        active_limit = min(
+            int(self.ACTIVE_LIMIT),
+            int(self.POSITION_LIMITS[product]),
+        )
+        if float(alpha) > float(threshold):
+            return active_limit
+        if float(alpha) < -float(threshold):
+            return -active_limit
+        return 0
+
+    def _market_making_orders(
+        self,
+        *,
+        product: str,
+        best_bid: int,
+        best_ask: int,
+        position: int,
+        alpha: float,
+        threshold: float,
+    ) -> List[Order]:
+        if abs(float(alpha)) > float(self.MM_ALPHA_THRESHOLD_FRACTION) * float(threshold):
+            return []
+
+        limit = int(self.POSITION_LIMITS[product])
+        size = max(1, int(self.MM_SIZE))
+        buy_quantity = min(size, limit - int(position))
+        sell_quantity = min(size, limit + int(position))
+
+        orders: List[Order] = []
+        if buy_quantity > 0:
+            orders.append(Order(product, int(best_bid), int(buy_quantity)))
+        if sell_quantity > 0:
+            orders.append(Order(product, int(best_ask), -int(sell_quantity)))
+        return orders
+
+    def _quote(
+        self,
+        order_depth: Optional[OrderDepth],
+    ) -> Optional[Tuple[int, int, float]]:
+        if order_depth is None or not order_depth.buy_orders or not order_depth.sell_orders:
+            return None
+        best_bid = max(order_depth.buy_orders)
+        best_ask = min(order_depth.sell_orders)
+        return int(best_bid), int(best_ask), 0.5 * (best_bid + best_ask)
 
 
 # SleepPods.py
@@ -1177,6 +1446,85 @@ class _SleepPodsTrader(PortfolioEwmResidualTrader):
     RESIDUAL_ENTRY_Z = 1.25
     RESIDUAL_TARGET_SCALE = 2.0
     RESIDUAL_DEVIATION_LIMIT = 8.0
+
+    SLOW_ENTRY_Z = 1.6
+    SLOW_TARGET_POSITION = 10
+    SLOW_CENTER = {
+        "SLEEP_POD_SUEDE": 479.78821875,
+        "SLEEP_POD_LAMB_WOOL": -88.2786875,
+        "SLEEP_POD_POLYESTER": 828.56465625,
+        "SLEEP_POD_NYLON": -1656.78003125,
+        "SLEEP_POD_COTTON": 436.70584375,
+    }
+    SLOW_SCALE = {
+        "SLEEP_POD_SUEDE": 674.5247064463205,
+        "SLEEP_POD_LAMB_WOOL": 666.9839531196311,
+        "SLEEP_POD_POLYESTER": 568.5091562641396,
+        "SLEEP_POD_NYLON": 618.2493431440164,
+        "SLEEP_POD_COTTON": 330.07110069565556,
+    }
+
+    def __init__(self):
+        super().__init__()
+        self.slow_targets = {}
+
+    def run(self, state: TradingState):
+        self.slow_targets = self._slow_family_targets(state.order_depths)
+        return super().run(state)
+
+    def _guard_allows(
+        self,
+        *,
+        product: str,
+        delta: int,
+        positions: Dict[str, int],
+        target_positions: Optional[Dict[str, int]],
+    ) -> bool:
+        if not super()._guard_allows(
+            product=product,
+            delta=delta,
+            positions=positions,
+            target_positions=target_positions,
+        ):
+            return False
+
+        target = self.slow_targets.get(product)
+        if target is None:
+            return True
+
+        current_position = int(positions.get(product, 0))
+        if target == current_position:
+            return True
+
+        next_position = current_position + int(delta)
+        return abs(next_position - target) <= abs(current_position - target)
+
+    def _slow_family_targets(
+        self,
+        order_depths: Dict[str, OrderDepth],
+    ) -> Dict[str, int]:
+        quotes = self._quotes(order_depths)
+        if len(quotes) != len(self.PRODUCTS):
+            return {}
+
+        mids = {product: float(quote[4]) for product, quote in quotes.items()}
+        targets: Dict[str, int] = {}
+        for product in self.PRODUCTS:
+            other_mids = [
+                mid
+                for other_product, mid in mids.items()
+                if other_product != product
+            ]
+            if len(other_mids) != len(self.PRODUCTS) - 1:
+                continue
+            family_mid = sum(other_mids) / len(other_mids)
+            premium = mids[product] - family_mid
+            z_score = (premium - self.SLOW_CENTER[product]) / self.SLOW_SCALE[product]
+            if z_score >= float(self.SLOW_ENTRY_Z):
+                targets[product] = -int(self.SLOW_TARGET_POSITION)
+            elif z_score <= -float(self.SLOW_ENTRY_Z):
+                targets[product] = int(self.SLOW_TARGET_POSITION)
+        return targets
 
 
 # Microchips.py
@@ -1279,6 +1627,163 @@ class _MicrochipsTrader:
         self.ewm_count[product] = int(self.ewm_count.get(product, 0)) + 1
 
 
+class _MicrochipPairTrader:
+    POSITION_LIMITS = POSITION_LIMITS
+    MICROCHIP_PRODUCTS: Tuple[str, ...] = (
+        "MICROCHIP_CIRCLE",
+        "MICROCHIP_OVAL",
+        "MICROCHIP_RECTANGLE",
+        "MICROCHIP_SQUARE",
+        "MICROCHIP_TRIANGLE",
+    )
+
+    PAIR_SPREADS = (
+        ("OVAL_RECTANGLE", (("MICROCHIP_OVAL", 1.0), ("MICROCHIP_RECTANGLE", -1.0))),
+        ("RECTANGLE_SQUARE_INV", (("MICROCHIP_RECTANGLE", 1.0), ("MICROCHIP_SQUARE", 1.0))),
+        ("RECTANGLE_TRIANGLE", (("MICROCHIP_RECTANGLE", 1.0), ("MICROCHIP_TRIANGLE", -1.0))),
+        ("SQUARE_TRIANGLE_INV", (("MICROCHIP_SQUARE", 1.0), ("MICROCHIP_TRIANGLE", 1.0))),
+    )
+
+    WINDOW = 600
+    MIN_OBSERVATIONS = 40
+    ENTRY_Z = 2.6
+    EXIT_Z = 0.6
+    PAIR_UNIT = 10
+    MIN_SPREAD_STD = 6.0
+
+    def __init__(self):
+        self.mids: Dict[str, List[float]] = {
+            product: []
+            for product in self.MICROCHIP_PRODUCTS
+        }
+        self.target: Dict[str, int] = {
+            product: 0
+            for product in self.MICROCHIP_PRODUCTS
+        }
+        self.last_timestamp: Optional[int] = None
+
+    def run(self, state: TradingState):
+        timestamp = int(state.timestamp)
+        if self.last_timestamp is not None and timestamp < self.last_timestamp:
+            self._reset()
+        self.last_timestamp = timestamp
+
+        quotes: Dict[str, Tuple[int, int, float]] = {}
+        for product in self.MICROCHIP_PRODUCTS:
+            quote = self._quote(state.order_depths.get(product))
+            if quote is None:
+                continue
+
+            quotes[product] = quote
+            history = self.mids.setdefault(product, [])
+            history.append(float(quote[2]))
+            if len(history) > int(self.WINDOW) + 1:
+                del history[: len(history) - int(self.WINDOW) - 1]
+
+        target = self._target_from_spreads(self.target)
+        result: Dict[str, List[Order]] = {}
+
+        for product in self.MICROCHIP_PRODUCTS:
+            quote = quotes.get(product)
+            if quote is None:
+                continue
+
+            position = int(state.position.get(product, 0))
+            quantity = int(target.get(product, 0)) - position
+            if quantity == 0:
+                continue
+
+            best_bid, best_ask, _ = quote
+            price = best_bid if quantity > 0 else best_ask
+            result[product] = [Order(product, int(price), int(quantity))]
+
+        self.target = target
+        return result, 0, ""
+
+    def _reset(self) -> None:
+        self.mids = {
+            product: []
+            for product in self.MICROCHIP_PRODUCTS
+        }
+        self.target = {
+            product: 0
+            for product in self.MICROCHIP_PRODUCTS
+        }
+        self.last_timestamp = None
+
+    def _target_from_spreads(self, previous_target: Dict[str, int]) -> Dict[str, int]:
+        best_signal: Optional[Tuple[float, Tuple[Tuple[str, float], ...], str]] = None
+
+        for name, legs in self.PAIR_SPREADS:
+            spread_history = self._spread_history(legs)
+            if len(spread_history) < int(self.MIN_OBSERVATIONS):
+                continue
+
+            current = spread_history[-1]
+            sample = spread_history[:-1]
+            if len(sample) < int(self.MIN_OBSERVATIONS) - 1:
+                sample = spread_history
+
+            mean = sum(sample) / len(sample)
+            variance = sum((value - mean) * (value - mean) for value in sample) / max(1, len(sample) - 1)
+            std = math.sqrt(variance)
+            if std < float(self.MIN_SPREAD_STD):
+                continue
+
+            z_score = (current - mean) / std
+            if best_signal is None or abs(z_score) > abs(best_signal[0]):
+                best_signal = (z_score, legs, name)
+
+        flat_target = {product: 0 for product in self.MICROCHIP_PRODUCTS}
+        if best_signal is None:
+            return flat_target
+
+        z_score, legs, _ = best_signal
+        if abs(z_score) >= float(self.ENTRY_Z):
+            side = -1 if z_score > 0 else 1
+            target = dict(flat_target)
+            for product, weight in legs:
+                raw_target = int(round(side * float(weight) * int(self.PAIR_UNIT)))
+                limit = int(self.POSITION_LIMITS[product])
+                target[product] = max(-limit, min(limit, raw_target))
+            return target
+
+        if abs(z_score) > float(self.EXIT_Z):
+            return {
+                product: max(
+                    -int(self.POSITION_LIMITS[product]),
+                    min(int(self.POSITION_LIMITS[product]), int(previous_target.get(product, 0))),
+                )
+                for product in self.MICROCHIP_PRODUCTS
+            }
+
+        return flat_target
+
+    def _spread_history(
+        self,
+        legs: Tuple[Tuple[str, float], ...],
+    ) -> List[float]:
+        length = min((len(self.mids.get(product, [])) for product, _ in legs), default=0)
+        length = min(length, int(self.WINDOW))
+        values: List[float] = []
+
+        for offset in range(length, 0, -1):
+            spread = 0.0
+            for product, weight in legs:
+                spread += float(weight) * self.mids[product][-offset]
+            values.append(spread)
+
+        return values
+
+    def _quote(self, order_depth: Optional[OrderDepth]) -> Optional[Tuple[int, int, float]]:
+        if order_depth is None or not order_depth.buy_orders or not order_depth.sell_orders:
+            return None
+
+        best_bid = max(order_depth.buy_orders)
+        best_ask = min(order_depth.sell_orders)
+        return int(best_bid), int(best_ask), 0.5 * (best_bid + best_ask)
+
+
 # Pebbles.py
 class _PebblesTrader(PortfolioEwmResidualTrader):
     PRODUCTS = (
@@ -1357,6 +1862,82 @@ class _ConstructionPanelsTrader(PortfolioEwmResidualTrader):
     RESIDUAL_TARGET_SCALE = 3.0
     RESIDUAL_DEVIATION_LIMIT = 6.0
 
+    SLOW_ENTRY_Z = 2.0
+    SLOW_TARGET_POSITION = 10
+    SLOW_CENTER = {
+        "PANEL_1X2": -1385.92726875,
+        "PANEL_2X2": 152.46366875,
+        "PANEL_1X4": -46.91126875,
+        "PANEL_2X4": 1369.03329375,
+        "PANEL_4X4": -88.658425,
+    }
+    SLOW_SCALE = {
+        "PANEL_1X2": 790.702853295585,
+        "PANEL_2X2": 622.1175694144199,
+        "PANEL_1X4": 850.14825557257,
+        "PANEL_2X4": 717.7696717133449,
+        "PANEL_4X4": 468.53933224442494,
+    }
+
+    def __init__(self):
+        super().__init__()
+        self.slow_targets = {}
+
+    def run(self, state: TradingState):
+        self.slow_targets = self._slow_family_targets(state.order_depths)
+        return super().run(state)
+
+    def _guard_allows(
+        self,
+        *,
+        product: str,
+        delta: int,
+        positions: Dict[str, int],
+        target_positions: Optional[Dict[str, int]],
+    ) -> bool:
+        if not super()._guard_allows(
+            product=product,
+            delta=delta,
+            positions=positions,
+            target_positions=target_positions,
+        ):
+            return False
+
+        target = self.slow_targets.get(product)
+        if target is None:
+            return True
+
+        current_position = int(positions.get(product, 0))
+        next_position = current_position + int(delta)
+        return abs(next_position - target) <= abs(current_position - target)
+
+    def _slow_family_targets(
+        self,
+        order_depths: Dict[str, OrderDepth],
+    ) -> Dict[str, int]:
+        quotes = self._quotes(order_depths)
+        if len(quotes) != len(self.PRODUCTS):
+            return {}
+
+        mids = {product: float(quote[4]) for product, quote in quotes.items()}
+        targets: Dict[str, int] = {}
+        for product in self.PRODUCTS:
+            other_mids = [
+                mid
+                for other_product, mid in mids.items()
+                if other_product != product
+            ]
+            if len(other_mids) != len(self.PRODUCTS) - 1:
+                continue
+            family_mid = sum(other_mids) / len(other_mids)
+            premium = mids[product] - family_mid
+            z_score = (premium - self.SLOW_CENTER[product]) / self.SLOW_SCALE[product]
+            if z_score >= float(self.SLOW_ENTRY_Z):
+                targets[product] = -int(self.SLOW_TARGET_POSITION)
+            elif z_score <= -float(self.SLOW_ENTRY_Z):
+                targets[product] = int(self.SLOW_TARGET_POSITION)
+        return targets
+
 
 # OxygenShakes.py
 class _OxygenShakesTrader(PortfolioEwmResidualTrader):
@@ -1404,12 +1985,12 @@ class Trader:
 
     def __init__(self):
         self.children = (
-            _GalaxySoundsTrader(),
+            _GalaxyLeadLagTrader(),
             _SleepPodsTrader(),
-            _MicrochipsTrader(),
+            _MicrochipPairTrader(),
             _PebblesTrader(),
             _RobotsTrader(),
-            _UVVisorsTrader(),
+            _UVFamilyPremiumTrader(),
             _InstantTranslatorsTrader(),
             _ConstructionPanelsTrader(),
             _OxygenShakesTrader(),

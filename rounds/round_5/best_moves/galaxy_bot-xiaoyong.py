@@ -79,11 +79,13 @@ class Trader:
     )
 
     ACTIVE_LIMIT = 10
-    MIN_EDGE_TO_TRADE = 12.0
-    SPREAD_EDGE_FRACTION = 0.5
-    EDGE_BUFFER = 1.0
+    MIN_EDGE_TO_TRADE = 9.0
+    SPREAD_EDGE_FRACTION = 0.75
+    EDGE_BUFFER = 0.0
     AGGRESSIVE_EDGE_FRACTION = 1.0
     USE_AGGRESSIVE_EXECUTION = False
+    MM_SIZE = 3
+    MM_ALPHA_THRESHOLD_FRACTION = 0.5
 
     params = {
         "POSITION_LIMITS": POSITION_LIMITS,
@@ -93,6 +95,8 @@ class Trader:
         "SPREAD_EDGE_FRACTION": SPREAD_EDGE_FRACTION,
         "EDGE_BUFFER": EDGE_BUFFER,
         "USE_AGGRESSIVE_EXECUTION": USE_AGGRESSIVE_EXECUTION,
+        "MM_SIZE": MM_SIZE,
+        "MM_ALPHA_THRESHOLD_FRACTION": MM_ALPHA_THRESHOLD_FRACTION,
     }
 
     def __init__(self) -> None:
@@ -132,18 +136,28 @@ class Trader:
             desired = self._desired_position(product, alpha, threshold)
             position = int(state.position.get(product, 0))
             quantity = desired - position
-            if quantity == 0:
+            if quantity != 0:
+                price = self._execution_price(
+                    best_bid=best_bid,
+                    best_ask=best_ask,
+                    quantity=quantity,
+                    alpha=alpha,
+                    spread=spread,
+                    threshold=threshold,
+                )
+                result[product] = [Order(product, price, quantity)]
                 continue
 
-            price = self._execution_price(
+            mm_orders = self._market_making_orders(
+                product=product,
                 best_bid=best_bid,
                 best_ask=best_ask,
-                quantity=quantity,
+                position=position,
                 alpha=alpha,
-                spread=spread,
                 threshold=threshold,
             )
-            result[product] = [Order(product, price, quantity)]
+            if mm_orders:
+                result[product] = mm_orders
 
         trader_data = json.dumps(data, separators=(",", ":"))
         return result, 0, trader_data
@@ -210,6 +224,31 @@ class Trader:
             return int(best_ask if quantity > 0 else best_bid)
 
         return int(best_bid if quantity > 0 else best_ask)
+
+    def _market_making_orders(
+        self,
+        *,
+        product: str,
+        best_bid: int,
+        best_ask: int,
+        position: int,
+        alpha: float,
+        threshold: float,
+    ) -> List[Order]:
+        if abs(float(alpha)) > float(self.MM_ALPHA_THRESHOLD_FRACTION) * float(threshold):
+            return []
+
+        limit = int(self.POSITION_LIMITS[product])
+        size = max(1, int(self.MM_SIZE))
+        buy_quantity = min(size, limit - int(position))
+        sell_quantity = min(size, limit + int(position))
+
+        orders: List[Order] = []
+        if buy_quantity > 0:
+            orders.append(Order(product, int(best_bid), int(buy_quantity)))
+        if sell_quantity > 0:
+            orders.append(Order(product, int(best_ask), -int(sell_quantity)))
+        return orders
 
     def _quote(self, order_depth: Optional[OrderDepth]) -> Optional[Tuple[int, int, float]]:
         if order_depth is None or not order_depth.buy_orders or not order_depth.sell_orders:

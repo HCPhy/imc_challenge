@@ -97,22 +97,22 @@ class Trader:
     EXIT_Z = 0.25
     TARGET_POSITION = 10
 
-    # Historical premium centers/scales from Round 5 sample data.
+    # Historical premium centers/scales fit on Round 5 train days 2 and 3 only.
     # premium_i = mid_i - average(mid of other four UV products)
     PREMIUM_CENTER = {
-        "UV_VISOR_YELLOW": 829.1385125,
-        "UV_VISOR_AMBER": -2978.0671125,
-        "UV_VISOR_ORANGE": 165.44534583333333,
-        "UV_VISOR_RED": 961.4295541666667,
-        "UV_VISOR_MAGENTA": 1022.0537,
+        "UV_VISOR_YELLOW": 1042.0806,
+        "UV_VISOR_AMBER": -2301.1239625,
+        "UV_VISOR_ORANGE": -50.48430625,
+        "UV_VISOR_RED": 543.64894375,
+        "UV_VISOR_MAGENTA": 765.878725,
     }
 
     PREMIUM_SCALE = {
-        "UV_VISOR_YELLOW": 749.2443084801465,
-        "UV_VISOR_AMBER": 1344.4735763564584,
-        "UV_VISOR_ORANGE": 599.2011675653052,
-        "UV_VISOR_RED": 727.9997182400307,
-        "UV_VISOR_MAGENTA": 671.2810962145301,
+        "UV_VISOR_YELLOW": 642.1285231247231,
+        "UV_VISOR_AMBER": 1135.4802404361203,
+        "UV_VISOR_ORANGE": 487.4823058821365,
+        "UV_VISOR_RED": 388.9204329512805,
+        "UV_VISOR_MAGENTA": 649.3152381151118,
     }
 
     # Keep False for competition submission unless debugging.

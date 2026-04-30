@@ -1,0 +1,50 @@
+{
+  "train_days": [
+    2,
+    3
+  ],
+  "validation_days": [
+    4
+  ],
+  "horizons": [
+    1,
+    5,
+    10,
+    50,
+    100,
+    500,
+    1000
+  ],
+  "centers": {
+    "UV_VISOR_YELLOW": 1042.0806,
+    "UV_VISOR_AMBER": -2301.1239625,
+    "UV_VISOR_ORANGE": -50.48430625,
+    "UV_VISOR_RED": 543.64894375,
+    "UV_VISOR_MAGENTA": 765.878725
+  },
+  "scales": {
+    "UV_VISOR_YELLOW": 642.1285231247231,
+    "UV_VISOR_AMBER": 1135.4802404361203,
+    "UV_VISOR_ORANGE": 487.4823058821365,
+    "UV_VISOR_RED": 388.9204329512805,
+    "UV_VISOR_MAGENTA": 649.3152381151118
+  },
+  "params": [
+    {
+      "name": "train23_baseline",
+      "entry_z": 2.0,
+      "exit_z": 0.25,
+      "target_position": 10,
+      "scale_mult": 1.0,
+      "flatten_at_end": false
+    },
+    {
+      "name": "train23_tuned",
+      "entry_z": 1.7,
+      "exit_z": 0.0,
+      "target_position": 10,
+      "scale_mult": 1.15,
+      "flatten_at_end": true
+    }
+  ]
+}
