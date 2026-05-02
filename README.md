@@ -2,6 +2,52 @@
 
 This repository contains round-based trading bots, a local historical backtester, and lightweight smoke-test harnesses for catching bugs before submission.
 
+## Global Competition Summary
+
+This is the final local replay checkpoint after the competition ended. The PnL table uses `scripts/run_backtest.py` on the final bot for each round and sums the three released historical days for that round. These are algorithmic replay PnLs only; the local backtester does not charge the Round 2 market-access bid or model the manual challenges.
+
+Round 2 submitted a `bid()` of `2,000`; if that bid was accepted, subtract `2,000` from the Round 2 row and from the overall total.
+
+| Round | Final artifact | Replay days | Algorithmic replay PnL | Core method used |
+| --- | --- | --- | ---: | --- |
+| Round 1 | [`rounds/round_1/bot_v6.py`](rounds/round_1/bot_v6.py) | -2, -1, 0 | `294,042.5` | ASH anomaly market making plus PEP drift capture and recycling |
+| Round 2 | [`rounds/round_2/bot_r2_v2.py`](rounds/round_2/bot_r2_v2.py) | -1, 0, 1 | `297,579.0` | Round 1 stack with more aggressive PEP recycle and a `2,000` market-access bid |
+| Round 3 | [`rounds/round_3/hydro_velv_base_mm.py`](rounds/round_3/hydro_velv_base_mm.py) | 0, 1, 2 | `226,740.0` | HYDRO/VELV inventory market making and option-style voucher quoting |
+| Round 4 | [`rounds/round_4/submission_hydro_vev_combo.py`](rounds/round_4/submission_hydro_vev_combo.py) | 1, 2, 3 | `276,606.5` | Counterparty SVD signals, residual-cap market making, and option relative value |
+| Round 5 | [`rounds/round_5/submission_bot.py`](rounds/round_5/submission_bot.py) | 2, 3, 4 | `799,652.0` | 50-product portfolio stack with category-specific PCA/EWM/residual sleeves |
+| **Total** |  |  | **`1,894,620.0`** | **`1,892,620.0` if the Round 2 access bid is charged** |
+
+Representative figures generated from the same replay outputs:
+
+![Final algorithmic backtest PnL by round](docs/figures/global_pnl_by_round.png)
+
+![Per-day PnL used in the round totals](docs/figures/global_pnl_by_day.png)
+
+![Stitched equity curves by round](docs/figures/global_equity_curves.png)
+
+The figure source data is saved in [`docs/figures/global_round_backtest_summary.csv`](docs/figures/global_round_backtest_summary.csv).
+
+## Thought Process and Methods
+
+The main pattern across the competition was to separate structural edge from noisy microstructure. We promoted strategies only when the effect survived a holdout day or made economic sense after fill mechanics, and we cut back features that looked good only as tiny high-frequency backtest lifts.
+
+| Round | Methods tried | Method used in final bot |
+| --- | --- | --- |
+| Round 1 | ASH pure market making, ASH anomaly capture, PEP buy-and-hold, PEP anomaly entry, PEP full-long recycling | ASH kept an EWM fair, crossed obvious mispricings, then quoted with inventory skew. PEP used the stable upward drift, built a full long, recycled small rich-bid slices, and flattened late. |
+| Round 2 | Market-access simulations, PEP recycle-size sweeps, conservative vs aggressive recycle core, robust manual budget splits | Kept the same ASH logic, moved PEP to a larger recycle sleeve, and submitted a small `2,000` market-access bid. Manual call was `13 / 37 / 50` for Research / Scale / Speed. |
+| Round 3 | HYDRO branch regimes, linear inventory targets, CDF/erf targets, small bid/ask directional signals, rolling-z overlays, recycle bands | Used price-location inventory as the real HYDRO edge. EWM stayed as an execution fair, while weak order-book signals and recycle overlays were rejected as fragile. |
+| Round 4 | Mark mirror trades, SVD counterparty factors, VEV_4000 anomaly hooks, tick market making, vega-normalized option residuals | Used low-rank counterparty alpha where Mark flow was predictive, residual-cap MM to preserve alpha inventory, and normalized option relative-value on the voucher strip. |
+| Round 5 | Per-category EWM residuals, PCA/common-factor guards, basket market making, lead-lag, family-premium signals, thin-spread passive variants | Combined the best independent category sleeves into one all-product submission: PCA/EWM residual traders for most families, basket MM for Snackpacks, lead-lag/premium overlays for Galaxy/UV, and pair logic for Microchips. |
+
+Manual challenge work was tracked separately:
+
+| Round | Manual / special mechanic | Decision |
+| --- | --- | --- |
+| Round 1 | Opening auctions | Bid `9,999 @ 30` on Dryland Flax and `19,999 @ 17` on Ember Mushroom for about `87,995` expected XIRECs. |
+| Round 2 | Invest & Expand plus market-access bid | Submit `13%` Research, `37%` Scale, `50%` Speed; bid `2,000` for extra market access. |
+| Round 4 | Aether option sheet | Buy the positive-EV option basket, short the overpriced knockout, and add a short AC hedge around the Monte Carlo optimum. |
+| Round 5 | Ignith news trade | Use the 80% budget news ticket from [`docs/round5_manual.md`](docs/round5_manual.md), with an expected square-fee cost of `82,800`. |
+
 ## Directory Structure
 
 ```text

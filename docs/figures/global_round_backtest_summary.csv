@@ -1,0 +1,16 @@
+round,day,dataset,pnl,fills
+1,-2,ROUND_1_round_1_day_-2,97279.5,716
+1,-1,ROUND_1_round_1_day_-1,99069.0,795
+1,0,ROUND_1_round_1_day_0,97694.0,832
+2,-1,ROUND_2_round_2_day_-1,98834.0,868
+2,0,ROUND_2_round_2_day_0,98855.0,902
+2,1,ROUND_2_round_2_day_1,99890.0,912
+3,0,ROUND_3_round_3_day_0,77160.0,896
+3,1,ROUND_3_round_3_day_1,72237.0,942
+3,2,ROUND_3_round_3_day_2,77343.0,840
+4,1,ROUND_4_round_4_day_1,100967.5,1025
+4,2,ROUND_4_round_4_day_2,100085.0,863
+4,3,ROUND_4_round_4_day_3,75554.0,917
+5,2,ROUND_5_round_5_day_2,269913.0,4841
+5,3,ROUND_5_round_5_day_3,245244.5,4935
+5,4,ROUND_5_round_5_day_4,284494.5,4677
