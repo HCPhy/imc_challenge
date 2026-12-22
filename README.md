@@ -178,3 +178,9 @@ Submission bots should stay standalone. Hard-code `POSITION_LIMITS` inside each 
 - [x] **LIMITS** added new check on the bot's position limits, CI and backtester now raise error if the limits do not match
 - [ ] **Log Plot** parse and plot offical log data
 - [ ] **Improve** the backtester so that it mimics the official tester's beheavior (do i really need to do this ????)
+
+## License for individual contributions
+
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE-HCPhy) applies only to contributions
+solely owned by Hanchen Liu (HCPhy). Joint work, contributions by others,
+competition materials and third-party components retain their existing terms.
